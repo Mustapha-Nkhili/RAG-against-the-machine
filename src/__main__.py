@@ -5,12 +5,14 @@ from .chunker import Chunker, ChunkerError
 def main():
     try:
         chunker = Chunker()
-        chunks = chunker.character_text_splitter("./data/raw/vllm-0.10.1/docs/README.md", 2000)
+        with open("./hi.md") as file:
+            text = file.read()
 
-        for chunk in chunks:
-            print(chunk.file_path)
-            print(chunk.first_character_index)
-            print(chunk.last_character_index)
+        markdown_headers_indexes = chunker.find_markdown_cut_points(text)
+
+        print(markdown_headers_indexes)
+        for position in markdown_headers_indexes:
+            print(text[position:].split("\n")[0])
 
     except ChunkerError as e:
         print(f"Chunker Error: {e}")
