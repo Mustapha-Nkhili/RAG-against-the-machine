@@ -1,11 +1,16 @@
+from itertools import pairwise
+
 from .models import MinimalSource
 
 
 class ChunkerError(Exception):
     pass
 
+
 class Chunker:
-    def character_text_splitter(self, file_path: str, max_chunk_size: int) -> list[MinimalSource]:
+    def character_text_splitter(
+        self, file_path: str, max_chunk_size: int
+    ) -> list[MinimalSource]:
         if max_chunk_size < 1:
             raise ChunkerError("max_chunk_size must be at least 1")
 
@@ -44,5 +49,10 @@ class Chunker:
 
             position += len(line) + 1
 
-
         return positions
+
+    def get_ranges(self, text: str, cut_points: list[int]) -> list[tuple[int, int]]:
+        valid_points = {point for point in cut_points if 0 < point < len(text)}
+        boundaries = sorted(valid_points | {0, len(text)})
+
+        return list(pairwise(boundaries))
