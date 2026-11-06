@@ -94,6 +94,9 @@ class Chunker:
 
         chunks = []
         for start, end in splited_ranges:
+            if not text[start:end].strip():
+                continue
+
             chunks.append(
                 MinimalSource(
                     file_path=file_path,
