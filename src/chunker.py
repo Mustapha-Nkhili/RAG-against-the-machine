@@ -43,9 +43,8 @@ class Chunker:
             if line.lstrip().startswith("```"):
                 is_in_block = not is_in_block
 
-            if not is_in_block:
-                if line.lstrip().startswith(valid_headers):
-                    positions.append(position)
+            if not is_in_block and line.lstrip().startswith(valid_headers):
+                positions.append(position)
 
             position += len(line) + 1
 
