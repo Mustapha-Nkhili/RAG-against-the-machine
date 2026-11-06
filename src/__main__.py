@@ -6,15 +6,12 @@ from .chunker import Chunker, ChunkerError
 def main():
     try:
         chunker = Chunker()
-        with open("./hi.md") as file:
+        with open("./data/raw/vllm-0.10.1/docs/design/arch_overview.md") as file:
             text = file.read()
 
-        markdown_headers_indexes = chunker.find_markdown_cut_points(text)
-
-        print(markdown_headers_indexes)
-        ranges = chunker.get_ranges(text, markdown_headers_indexes)
-        for item in ranges:
-            print(item)
+        ranges = chunker.chunk_markdown(text, 2000)
+        for rge in ranges:
+            print(rge)
 
     except ChunkerError as e:
         print(f"Chunker Error: {e}")

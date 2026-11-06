@@ -56,3 +56,36 @@ class Chunker:
         boundaries = sorted(valid_points | {0, len(text)})
 
         return list(pairwise(boundaries))
+
+    def split_range(
+        self, text: str, start: int, end: int, max_size: int
+    ) -> list[tuple[int, int]]:
+        chunks = []
+
+        while end - start > max_size:
+            window_end = start + max_size
+            min_cut = start + max_size // 2
+            cut = window_end
+
+            for pattern in ("\n\n", "\n"):
+                found = text.rfind(pattern, start, window_end)
+                if found != -1 and found + len(pattern) > min_cut:
+                    cut = found + len(pattern)
+                    break
+
+            chunks.append((start, cut))
+            start = cut
+
+        chunks.append((start, end))
+        return chunks
+
+    def chunk_markdown(self, text: str, max_chunk_size: int):
+        cut_points = self.find_markdown_cut_points(text)
+        ranges = self.get_ranges(text, cut_points)
+
+        chunks = []
+        for start, end in ranges:
+            splited_range = self.split_range(text, start, end, max_chunk_size)
+            chunks += splited_range
+
+        return chunks
