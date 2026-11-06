@@ -1,6 +1,6 @@
 from itertools import pairwise
 
-from .models import MinimalSource
+from .models import Chunk
 
 
 class ChunkerError(Exception):
@@ -10,7 +10,7 @@ class ChunkerError(Exception):
 class Chunker:
     def character_text_splitter(
         self, file_path: str, max_chunk_size: int
-    ) -> list[MinimalSource]:
+    ) -> list[Chunk]:
         if max_chunk_size < 1:
             raise ChunkerError("max_chunk_size must be at least 1")
 
@@ -20,14 +20,15 @@ class Chunker:
         except OSError as e:
             raise ChunkerError(e)
 
-        chunks: list[MinimalSource] = []
+        chunks: list[Chunk] = []
         for start in range(0, len(data), max_chunk_size):
             last = min(start + max_chunk_size, len(data)) - 1
             chunks.append(
-                MinimalSource(
+                Chunk(
                     file_path=file_path,
                     first_character_index=start,
                     last_character_index=last,
+                    text=data[start : last + 1],
                 )
             )
 
@@ -80,7 +81,7 @@ class Chunker:
 
     def chunk_markdown(
         self, text: str, max_chunk_size: int, file_path: str
-    ) -> list[MinimalSource]:
+    ) -> list[Chunk]:
         if max_chunk_size < 1:
             raise ChunkerError("max_chunk_size must be at least 1")
 
@@ -98,10 +99,11 @@ class Chunker:
                 continue
 
             chunks.append(
-                MinimalSource(
+                Chunk(
                     file_path=file_path,
                     first_character_index=start,
                     last_character_index=end - 1,
+                    text=text[start:end],
                 )
             )
 
