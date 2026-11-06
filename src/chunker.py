@@ -79,13 +79,25 @@ class Chunker:
         chunks.append((start, end))
         return chunks
 
-    def chunk_markdown(self, text: str, max_chunk_size: int):
+    def chunk_markdown(
+        self, text: str, max_chunk_size: int, file_path: str
+    ) -> list[MinimalSource]:
         cut_points = self.find_markdown_cut_points(text)
         ranges = self.get_ranges(text, cut_points)
 
-        chunks = []
+        splited_ranges = []
         for start, end in ranges:
             splited_range = self.split_range(text, start, end, max_chunk_size)
-            chunks += splited_range
+            splited_ranges += splited_range
+
+        chunks = []
+        for start, end in splited_ranges:
+            chunks.append(
+                MinimalSource(
+                    file_path=file_path,
+                    first_character_index=start,
+                    last_character_index=end - 1,
+                )
+            )
 
         return chunks
