@@ -82,6 +82,9 @@ class Chunker:
     def chunk_markdown(
         self, text: str, max_chunk_size: int, file_path: str
     ) -> list[MinimalSource]:
+        if max_chunk_size < 1:
+            raise ChunkerError("max_chunk_size must be at least 1")
+
         cut_points = self.find_markdown_cut_points(text)
         ranges = self.get_ranges(text, cut_points)
 
