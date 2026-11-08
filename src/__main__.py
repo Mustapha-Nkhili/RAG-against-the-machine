@@ -1,20 +1,24 @@
 import sys
+from pathlib import Path
 
 from .chunker import Chunker, ChunkerError
+
 
 def main():
     try:
         chunker = Chunker()
-        chunks = chunker.character_text_splitter("./data/raw/vllm-0.10.1/docs/README.md", 2000)
 
-        for chunk in chunks:
-            print(chunk.file_path)
-            print(chunk.first_character_index)
-            print(chunk.last_character_index)
+        dir_path = Path("./data/raw/vllm-0.10.1/docs")
+        chunks = []
+        for file_path in dir_path.rglob("*.md"):
+            file_chunks = chunker.chunk_file(str(file_path), 2000)
+
+            chunks += file_chunks
 
     except ChunkerError as e:
         print(f"Chunker Error: {e}")
         sys.exit(1)
 
+
 if __name__ == "__main__":
-	main()
+    main()
