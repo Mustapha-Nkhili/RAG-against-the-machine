@@ -1,4 +1,5 @@
 import sys
+from pathlib import Path
 
 from .chunker import Chunker, ChunkerError
 
@@ -6,15 +7,13 @@ from .chunker import Chunker, ChunkerError
 def main():
     try:
         chunker = Chunker()
-        with open("./data/raw/vllm-0.10.1/docs/design/arch_overview.md") as file:
-            text = file.read()
 
-        chunks = chunker.chunk_markdown(
-            text, 2000, file_path="./data/raw/vllm-0.10.1/docs/design/arch_overview.md"
-        )
+        dir_path = Path("./data/raw/vllm-0.10.1/docs")
+        chunks = []
+        for file_path in dir_path.rglob("*.md"):
+            file_chunks = chunker.chunk_file(str(file_path), 2000)
 
-        for chunk in chunks:
-            print(chunk)
+            chunks += file_chunks
 
     except ChunkerError as e:
         print(f"Chunker Error: {e}")
