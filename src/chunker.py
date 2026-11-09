@@ -1,3 +1,4 @@
+import ast
 from itertools import pairwise
 from pathlib import Path
 
@@ -115,13 +116,65 @@ class Chunker:
 
         return chunks
 
+    def _find_python_cut_points(self, text: str, max_size: int) -> list[int]:
+        line_starts: list[int] = [0]
+        for line in text.split("\n"):
+            line_starts.append(line_starts[-1] + len(line) + 1)
+
+        try:
+            tree = ast.parse(text)
+        except (SyntaxError, ValueError):
+            return []
+
+        return self._collect_cut_points(tree.body, line_starts, max_size)
+
+    def _collect_cut_points(
+        self,
+        nodes: list[ast.stmt],
+        line_starts: list[int],
+        max_size: int,
+    ) -> list[int]:
+        positions: list[int] = []
+        stack: list[ast.stmt] = list(nodes)
+
+        while stack:
+            node = stack.pop()
+            if not isinstance(
+                node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+            ):
+                continue
+
+            first_line = min(
+                [node.lineno] + [dec.lineno for dec in node.decorator_list]
+            )
+            start = line_starts[first_line - 1]
+            positions.append(start)
+
+            if isinstance(node, ast.ClassDef):
+                end = line_starts[node.end_lineno or node.lineno]
+                if end - start > max_size:
+                    stack.extend(node.body)
+
+        return positions
+
+    def _chunk_python(self, text: str, max_chunk_size: int, file_path: str):
+        if max_chunk_size < 1:
+            raise ChunkerError("max_chunk_size must be at least 1")
+
+        cut_points = self._find_python_cut_points(text, max_chunk_size)
+        print(cut_points)
+
     def chunk_file(self, file_path: str, max_chunk_size: int) -> list[Chunk]:
         chunks = []
         text = self._get_file_raw_content(file_path)
         path = Path(file_path)
+        if not path.is_file():
+            raise ChunkerError(f"{path} is not a file")
         extension = path.suffix
 
         if extension == ".md":
             chunks = self._chunk_markdown(text, max_chunk_size, str(path))
+        elif extension == ".py":
+            self._chunk_python(text, max_chunk_size, str(path))
 
         return chunks

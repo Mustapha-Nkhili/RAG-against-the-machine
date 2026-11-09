@@ -15,6 +15,11 @@ def main():
 
             chunks += file_chunks
 
+        chunker.chunk_file(
+            "./data/raw/vllm-0.10.1/tests/async_engine/api_server_async_engine.py",
+            2000,
+        )
+
     except ChunkerError as e:
         print(f"Chunker Error: {e}")
         sys.exit(1)
