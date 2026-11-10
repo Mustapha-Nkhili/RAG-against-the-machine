@@ -168,6 +168,12 @@ class Chunker:
 
         return self._ranges_to_chunks(text, splited_ranges, file_path)
 
+    def _chunk_text(
+        self, text: str, max_chunk_size: int, file_path: str
+    ) -> list[Chunk]:
+        ranges = self._split_range(text, 0, len(text), max_chunk_size)
+        return self._ranges_to_chunks(text, ranges, file_path)
+
     def chunk_file(self, file_path: str, max_chunk_size: int) -> list[Chunk]:
         if max_chunk_size < 1:
             raise ChunkerError("max_chunk_size must be at least 1")
@@ -183,5 +189,7 @@ class Chunker:
             chunks = self._chunk_markdown(text, max_chunk_size, str(path))
         elif extension == ".py":
             chunks = self._chunk_python(text, max_chunk_size, str(path))
+        elif extension == ".txt":
+            chunks = self._chunk_text(text, max_chunk_size, str(path))
 
         return chunks
