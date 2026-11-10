@@ -89,9 +89,6 @@ class Chunker:
     def _chunk_markdown(
         self, text: str, max_chunk_size: int, file_path: str
     ) -> list[Chunk]:
-        if max_chunk_size < 1:
-            raise ChunkerError("max_chunk_size must be at least 1")
-
         cut_points = self._find_markdown_cut_points(text)
         ranges = self._get_ranges(text, cut_points)
 
@@ -158,9 +155,6 @@ class Chunker:
         return positions
 
     def _chunk_python(self, text: str, max_chunk_size: int, file_path: str):
-        if max_chunk_size < 1:
-            raise ChunkerError("max_chunk_size must be at least 1")
-
         cut_points = self._find_python_cut_points(text, max_chunk_size)
         ranges = self._get_ranges(text, cut_points)
 
@@ -186,6 +180,9 @@ class Chunker:
         return chunks
 
     def chunk_file(self, file_path: str, max_chunk_size: int) -> list[Chunk]:
+        if max_chunk_size < 1:
+            raise ChunkerError("max_chunk_size must be at least 1")
+
         chunks = []
         text = self._get_file_raw_content(file_path)
         path = Path(file_path)
