@@ -9,6 +9,9 @@ class ChunkerError(Exception):
     pass
 
 
+SUPPORTED_EXTENSIONS = {".py", ".md", ".txt"}
+
+
 class Chunker:
     def _get_file_raw_content(self, file_path: str) -> str:
         try:
@@ -178,18 +181,22 @@ class Chunker:
         if max_chunk_size < 1:
             raise ChunkerError("max_chunk_size must be at least 1")
 
-        chunks = []
-        text = self._get_file_raw_content(file_path)
         path = Path(file_path)
         if not path.is_file():
             raise ChunkerError(f"{path} is not a file")
+
         extension = path.suffix
+        if extension not in SUPPORTED_EXTENSIONS:
+            return []
+
+        chunks = []
+        text = self._get_file_raw_content(file_path)
 
         if extension == ".md":
             chunks = self._chunk_markdown(text, max_chunk_size, str(path))
         elif extension == ".py":
             chunks = self._chunk_python(text, max_chunk_size, str(path))
-        elif extension == ".txt":
+        else:
             chunks = self._chunk_text(text, max_chunk_size, str(path))
 
         return chunks
