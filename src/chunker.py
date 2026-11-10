@@ -86,6 +86,23 @@ class Chunker:
         chunks.append((start, end))
         return chunks
 
+    def _ranges_to_chunks(
+        self, text: str, ranges: list[tuple[int, int]], file_path: str
+    ) -> list[Chunk]:
+        chunks: list[Chunk] = []
+        for start, end in ranges:
+            if not text[start:end].strip():
+                continue
+            chunks.append(
+                Chunk(
+                    file_path=file_path,
+                    first_character_index=start,
+                    last_character_index=end - 1,
+                    text=text[start:end],
+                )
+            )
+        return chunks
+
     def _chunk_markdown(
         self, text: str, max_chunk_size: int, file_path: str
     ) -> list[Chunk]:
@@ -97,21 +114,7 @@ class Chunker:
             splited_range = self._split_range(text, start, end, max_chunk_size)
             splited_ranges += splited_range
 
-        chunks = []
-        for start, end in splited_ranges:
-            if not text[start:end].strip():
-                continue
-
-            chunks.append(
-                Chunk(
-                    file_path=file_path,
-                    first_character_index=start,
-                    last_character_index=end - 1,
-                    text=text[start:end],
-                )
-            )
-
-        return chunks
+        return self._ranges_to_chunks(text, splited_ranges, file_path)
 
     def _find_python_cut_points(self, text: str, max_size: int) -> list[int]:
         line_starts: list[int] = [0]
@@ -163,21 +166,7 @@ class Chunker:
             splited_range = self._split_range(text, start, end, max_chunk_size)
             splited_ranges += splited_range
 
-        chunks = []
-        for start, end in splited_ranges:
-            if not text[start:end].strip():
-                continue
-
-            chunks.append(
-                Chunk(
-                    file_path=file_path,
-                    first_character_index=start,
-                    last_character_index=end - 1,
-                    text=text[start:end],
-                )
-            )
-
-        return chunks
+        return self._ranges_to_chunks(text, splited_ranges, file_path)
 
     def chunk_file(self, file_path: str, max_chunk_size: int) -> list[Chunk]:
         if max_chunk_size < 1:
