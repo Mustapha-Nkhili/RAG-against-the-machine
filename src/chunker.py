@@ -162,7 +162,28 @@ class Chunker:
             raise ChunkerError("max_chunk_size must be at least 1")
 
         cut_points = self._find_python_cut_points(text, max_chunk_size)
-        print(cut_points)
+        ranges = self._get_ranges(text, cut_points)
+
+        splited_ranges = []
+        for start, end in ranges:
+            splited_range = self._split_range(text, start, end, max_chunk_size)
+            splited_ranges += splited_range
+
+        chunks = []
+        for start, end in splited_ranges:
+            if not text[start:end].strip():
+                continue
+
+            chunks.append(
+                Chunk(
+                    file_path=file_path,
+                    first_character_index=start,
+                    last_character_index=end - 1,
+                    text=text[start:end],
+                )
+            )
+
+        return chunks
 
     def chunk_file(self, file_path: str, max_chunk_size: int) -> list[Chunk]:
         chunks = []
@@ -175,6 +196,6 @@ class Chunker:
         if extension == ".md":
             chunks = self._chunk_markdown(text, max_chunk_size, str(path))
         elif extension == ".py":
-            self._chunk_python(text, max_chunk_size, str(path))
+            chunks = self._chunk_python(text, max_chunk_size, str(path))
 
         return chunks
