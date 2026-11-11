@@ -185,7 +185,7 @@ class Chunker:
         if not path.is_file():
             raise ChunkerError(f"{path} is not a file")
 
-        extension = path.suffix
+        extension = path.suffix.lower()
         if extension not in SUPPORTED_EXTENSIONS:
             return []
 
