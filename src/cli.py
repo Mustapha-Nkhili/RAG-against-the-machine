@@ -16,11 +16,11 @@ class CLI:
     def index(self, max_chunk_size: int = 2000) -> None:
         chunker = Chunker()
         raw_dir = Path("data/raw")
-        files = [
+        files = sorted(
             f
             for f in raw_dir.rglob("*")
             if f.is_file() and f.suffix.lower() in SUPPORTED_EXTENSIONS
-        ]
+        )
         chunks = []
 
         for file in tqdm(files, desc="Chunking", unit="file"):
@@ -40,7 +40,7 @@ class CLI:
         with tqdm(total=3, desc="Building index", unit="step") as bar:
             bar.set_postfix_str("BM25 indexing")
             retriever = bm25s.BM25()
-            retriever.index(data_tokens)
+            retriever.index(data_tokens, show_progress=False)
             bar.update()
 
             bar.set_postfix_str("saving BM25")
