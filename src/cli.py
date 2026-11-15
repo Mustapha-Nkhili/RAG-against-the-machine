@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import bm25s
+from tqdm import tqdm
 
 from .chunker import SUPPORTED_EXTENSIONS, Chunker, ChunkerError
 from .storage import save_chunks
@@ -18,16 +19,27 @@ class CLI:
         ]
         chunks = []
 
-        for file in files:
+        for file in tqdm(files, desc="Chunking", unit="file"):
             try:
                 file_chunks = chunker.chunk_file(str(file), max_chunk_size)
                 chunks.extend(file_chunks)
             except ChunkerError:
-                print(f"{file} has an error SKIPPED")
+                tqdm.write(f"{file} has an error SKIPPED")
                 continue
 
-        data_tokens = [tokenize(c.text) for c in chunks]
-        retriever = bm25s.BM25()
-        retriever.index(data_tokens)
-        retriever.save("data/processed/bm25")
-        save_chunks(chunks, Path("data/processed/chunks.json"))
+        data_tokens = [
+            tokenize(c.text) for c in tqdm(chunks, desc="tokenizing", unit="chunk")
+        ]
+        with tqdm(total=3, desc="Building index", unit="step") as bar:
+            bar.set_postfix_str("BM25 indexing")
+            retriever = bm25s.BM25()
+            retriever.index(data_tokens)
+            bar.update()
+
+            bar.set_postfix_str("saving BM25")
+            retriever.save("data/processed/bm25")
+            bar.update()
+
+            bar.set_postfix_str("saving chunks")
+            save_chunks(chunks, Path("data/processed/chunks.json"))
+            bar.update()
