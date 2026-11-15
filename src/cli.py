@@ -16,11 +16,17 @@ class CLI:
     def index(self, max_chunk_size: int = 2000) -> None:
         chunker = Chunker()
         raw_dir = Path("data/raw")
+        if not raw_dir.is_dir():
+            raise IndexerError(f"folder not found: {raw_dir}")
+
         files = sorted(
             f
             for f in raw_dir.rglob("*")
             if f.is_file() and f.suffix.lower() in SUPPORTED_EXTENSIONS
         )
+        if not files:
+            raise IndexerError(f"no supported file found under {raw_dir}")
+
         chunks = []
 
         for file in tqdm(files, desc="Chunking", unit="file"):
