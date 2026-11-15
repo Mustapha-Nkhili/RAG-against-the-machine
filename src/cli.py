@@ -8,6 +8,10 @@ from .storage import save_chunks
 from .tokenizer import tokenize
 
 
+class IndexerError(Exception):
+    pass
+
+
 class CLI:
     def index(self, max_chunk_size: int = 2000) -> None:
         chunker = Chunker()
@@ -26,6 +30,9 @@ class CLI:
             except ChunkerError:
                 tqdm.write(f"{file} has an error SKIPPED")
                 continue
+
+        if not chunks:
+            raise IndexerError("no valid chunks exist on data")
 
         data_tokens = [
             tokenize(c.text) for c in tqdm(chunks, desc="tokenizing", unit="chunk")
