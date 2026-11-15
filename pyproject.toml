@@ -5,5 +5,6 @@ description = "retrieval-augmented QA over a codebase."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "bm25s>=0.3.16",
     "pydantic>=2.14.2",
 ]
