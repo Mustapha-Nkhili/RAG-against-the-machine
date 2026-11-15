@@ -43,3 +43,5 @@ class CLI:
             bar.set_postfix_str("saving chunks")
             save_chunks(chunks, Path("data/processed/chunks.json"))
             bar.update()
+
+        print("Ingestion complete! Indices saved under data/processed/")
