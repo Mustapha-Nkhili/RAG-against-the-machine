@@ -9,3 +9,9 @@ class MinimalSource(BaseModel):
 
 class Chunk(MinimalSource):
     text: str
+
+
+class MinimalSearchResults(BaseModel):
+    question_id: str
+    question: str
+    retrieved_sources: list[MinimalSource]
