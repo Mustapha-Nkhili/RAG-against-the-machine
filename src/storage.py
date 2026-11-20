@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from .models import Chunk
 
 
@@ -17,3 +19,20 @@ def save_chunks(chunks: list[Chunk], path: Path) -> None:
 
     except OSError as e:
         raise StorageError(f"cannot write {path}: {e}")
+
+
+def load_chunks(path: Path) -> list[Chunk]:
+    try:
+        with path.open(encoding="utf-8") as file:
+            data = json.load(file)
+    except OSError as e:
+        raise StorageError(f"cannot read {path}: {e}")
+    except json.JSONDecodeError as e:
+        raise StorageError(f"{path} is not valid JSON: {e}")
+
+    if not isinstance(data, list):
+        raise StorageError(f"{path} must contain a list of chunks")
+    try:
+        return [Chunk.model_validate(item) for item in data]
+    except ValidationError as e:
+        raise StorageError(f"{path} has invalid chunks: {e}")
