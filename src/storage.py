@@ -3,7 +3,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from .models import Chunk
+from .models import Chunk, StudentSearchResults
 
 
 class StorageError(Exception):
@@ -36,3 +36,14 @@ def load_chunks(path: Path) -> list[Chunk]:
         return [Chunk.model_validate(item) for item in data]
     except ValidationError as e:
         raise StorageError(f"{path} has invalid chunks: {e}")
+
+
+def save_search_results(search_result: StudentSearchResults, path: Path) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with path.open("w", encoding="utf-8") as file:
+            json.dump(search_result.model_dump(), file, indent=2)
+
+    except OSError as e:
+        raise StorageError(f"cannot write {path}: {e}")
