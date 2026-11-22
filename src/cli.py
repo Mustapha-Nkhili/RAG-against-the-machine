@@ -4,7 +4,9 @@ import bm25s
 from tqdm import tqdm
 
 from .chunker import SUPPORTED_EXTENSIONS, Chunker, ChunkerError
-from .storage import save_chunks
+from .models import MinimalSearchResults, StudentSearchResults
+from .retriever import Retriever
+from .storage import save_chunks, save_search_results
 from .tokenizer import tokenize
 
 
@@ -58,3 +60,47 @@ class CLI:
             bar.update()
 
         print("Ingestion complete! Indices saved under data/processed/")
+
+    def search(
+        self,
+        query: str,
+        k: int,
+        index_dir: str = "data/processed",
+        save_directory: str | None = None,
+    ) -> None:
+        query = str(query).strip()
+        if not query:
+            print("Search Error: the query is empty")
+            return
+
+        if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
+            print("Search Error: k must be a positive integer")
+            return
+
+        retriever = Retriever(Path(index_dir))
+        sources = retriever.search(query, k)
+
+        if not sources:
+            print("No relevant sources found")
+            return
+
+        result = StudentSearchResults(
+            search_results=[
+                MinimalSearchResults(
+                    question_id="single_query",
+                    question=query,
+                    retrieved_sources=sources,
+                )
+            ],
+            k=k,
+        )
+        if save_directory is None:
+            for rank, source in enumerate(sources, start=1):
+                print(
+                    f"{rank}. {source.file_path} "
+                    f"[{source.first_character_index}:{source.last_character_index}]"
+                )
+        else:
+            path = Path(save_directory) / "search_result.json"
+            save_search_results(result, path)
+            print(f"Saved student_search_results to {path}")
