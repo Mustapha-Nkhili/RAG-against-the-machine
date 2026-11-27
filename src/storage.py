@@ -78,3 +78,18 @@ def save_answers(result: StudentSearchResultsAndAnswer, path: Path) -> None:
 
     except OSError as e:
         raise StorageError(f"cannot write {path}: {e}")
+
+
+def load_search_results(path: Path) -> StudentSearchResults:
+    try:
+        with path.open(encoding="utf-8") as file:
+            data = json.load(file)
+    except OSError as e:
+        raise StorageError(f"cannot read {path}: {e}")
+    except json.JSONDecodeError as e:
+        raise StorageError(f"{path} is not valid JSON: {e}")
+
+    try:
+        return StudentSearchResults.model_validate(data)
+    except ValidationError as e:
+        raise StorageError(f"{path} is not a valid search result: {e}")
