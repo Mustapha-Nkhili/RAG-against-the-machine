@@ -40,3 +40,8 @@ class RagDataset(BaseModel):
 
 class MinimalAnswer(MinimalSearchResults):
     answer: str
+
+
+class StudentSearchResultsAndAnswer(BaseModel):
+    search_results: list[MinimalAnswer]
+    k: int
