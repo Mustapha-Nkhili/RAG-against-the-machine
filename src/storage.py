@@ -3,7 +3,12 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from .models import Chunk, RagDataset, StudentSearchResults
+from .models import (
+    Chunk,
+    RagDataset,
+    StudentSearchResults,
+    StudentSearchResultsAndAnswer,
+)
 
 
 class StorageError(Exception):
@@ -62,3 +67,14 @@ def load_dataset(path: Path) -> RagDataset:
         return RagDataset.model_validate(data)
     except ValidationError as e:
         raise StorageError(f"{path} is not a valid dataset: {e}") from e
+
+
+def save_answers(result: StudentSearchResultsAndAnswer, path: Path) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with path.open("w", encoding="utf-8") as file:
+            json.dump(result.model_dump(), file, indent=2)
+
+    except OSError as e:
+        raise StorageError(f"cannot write {path}: {e}")
