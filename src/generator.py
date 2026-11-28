@@ -1,5 +1,7 @@
 from .models import MinimalSource
 
+MODEL_NAME = "Qwen/Qwen3-0.6B"
+
 
 def read_source_text(source: MinimalSource) -> str:
     try:
@@ -11,3 +13,23 @@ def read_source_text(source: MinimalSource) -> str:
     start = source.first_character_index
     end = source.last_character_index + 1
     return text[start:end]
+
+
+class AnswerGenerator:
+    def __init__(self, model_name: str = MODEL_NAME) -> None:
+        self.model_name = model_name
+        self._tokenizer = None
+        self._model = None
+
+    def _load(self) -> None:
+        if self._model is not None:
+            return
+
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        self._tokenizer = AutoTokenizer.from_pretrained(self.model_name)
+        self._model = AutoModelForCausalLM.from_pretrained(
+            self.model_name,
+            dtype=torch.float32,
+        )
