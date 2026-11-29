@@ -1,6 +1,7 @@
 from .models import MinimalSource
 
 MODEL_NAME = "Qwen/Qwen3-0.6B"
+MAX_CONTEXT_TOKENS = 3000
 
 
 def read_source_text(source: MinimalSource) -> str:
@@ -33,3 +34,25 @@ class AnswerGenerator:
             self.model_name,
             dtype=torch.float32,
         )
+
+    def _build_context(self, sources: list[MinimalSource]) -> str:
+        self._load()
+        if self._tokenizer is None:
+            return ""
+
+        parts: list[str] = []
+        used = 0
+        for i, src in enumerate(sources, 1):
+            snippet = read_source_text(src).strip()
+            if not snippet:
+                continue
+            block = f"[{i}] {src.file_path}\n{snippet}\n"
+            tokens = self._tokenizer.encode(block)
+            if used + len(tokens) > MAX_CONTEXT_TOKENS:
+                if not parts:
+                    cut = self._tokenizer.decode(tokens[:MAX_CONTEXT_TOKENS])
+                    parts.append(cut)
+                break
+            parts.append(block)
+            used += len(tokens)
+        return "\n".join(parts)
