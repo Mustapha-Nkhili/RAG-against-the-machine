@@ -6,7 +6,7 @@ from tqdm import tqdm
 from .chunker import SUPPORTED_EXTENSIONS, Chunker, ChunkerError
 from .models import MinimalSearchResults, StudentSearchResults
 from .retriever import Retriever
-from .storage import save_chunks, save_search_results
+from .storage import load_dataset, save_chunks, save_search_results
 from .tokenizer import tokenize
 
 
@@ -104,3 +104,33 @@ class CLI:
             path = Path(save_directory) / "search_result.json"
             save_search_results(result, path)
             print(f"Saved student_search_results to {path}")
+
+    def search_dataset(
+        self,
+        dataset_path: str,
+        k: int = 10,
+        save_directory: str = "data/output/search_results/UnansweredQuestions",
+        index_dir: str = "data/processed",
+    ) -> None:
+        if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
+            print("Search Error: k must be a positive integer")
+            return
+
+        dataset = load_dataset(Path(dataset_path))
+        retriever = Retriever(Path(index_dir))
+
+        results = StudentSearchResults(
+            search_results=[
+                MinimalSearchResults(
+                    question_id=q.question_id,
+                    question=q.question,
+                    retrieved_sources=retriever.search(q.question, k),
+                )
+                for q in tqdm(dataset.rag_questions, desc="Searching", unit="q")
+            ],
+            k=k,
+        )
+
+        path = Path(save_directory) / Path(dataset_path).name
+        save_search_results(results, path)
+        print(f"Saved student_search_results to {path}")
