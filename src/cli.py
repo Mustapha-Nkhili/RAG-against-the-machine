@@ -4,9 +4,19 @@ import bm25s
 from tqdm import tqdm
 
 from .chunker import SUPPORTED_EXTENSIONS, Chunker, ChunkerError
-from .models import MinimalSearchResults, StudentSearchResults
-from .retriever import Retriever
-from .storage import load_dataset, save_chunks, save_search_results
+from .models import (
+    MinimalAnswer,
+    MinimalSearchResults,
+    StudentSearchResults,
+    StudentSearchResultsAndAnswer,
+)
+from .retriever import Retriever, RetrieverError
+from .storage import (
+    load_dataset,
+    save_answers,
+    save_chunks,
+    save_search_results,
+)
 from .tokenizer import tokenize
 
 
@@ -134,3 +144,56 @@ class CLI:
         path = Path(save_directory) / Path(dataset_path).name
         save_search_results(results, path)
         print(f"Saved student_search_results to {path}")
+
+    def answer(
+        self,
+        query: str,
+        k: int = 5,
+        index_dir: str = "data/processed",
+        save_directory: str | None = None,
+    ) -> None:
+        query = str(query).strip()
+        if not query:
+            print("Answer Error: the query is empty")
+            return
+
+        if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
+            print("Answer Error: k must be a positive integer")
+            return
+
+        try:
+            retriever = Retriever(Path(index_dir))
+            sources = retriever.search(query, k)
+        except RetrieverError as e:
+            print(f"Answer Error: retrieval failed: {e}")
+            return
+
+        if not sources:
+            print("No relevant sources found, cannot answer")
+            return
+
+        from .generator import AnswerGenerator
+
+        try:
+            text = AnswerGenerator().generate(query, sources)
+        except KeyboardInterrupt:
+            print("Keyboard Interrupt detected")
+            return
+
+        if save_directory is None:
+            print(f"Answer:\n{text}\n")
+        else:
+            result = StudentSearchResultsAndAnswer(
+                search_results=[
+                    MinimalAnswer(
+                        question_id="single_query",
+                        question=query,
+                        retrieved_sources=sources,
+                        answer=text,
+                    )
+                ],
+                k=k,
+            )
+            path = Path(save_directory) / "answer_result.json"
+            save_answers(result, path)
+            print(f"Saved student_search_results_and_answer to {path}")
