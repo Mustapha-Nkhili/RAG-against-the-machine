@@ -2,6 +2,17 @@ from .models import MinimalSource
 
 MODEL_NAME = "Qwen/Qwen3-0.6B"
 MAX_CONTEXT_TOKENS = 3000
+MAX_NEW_TOKENS = 256
+
+SYSTEM_PROMPT = (
+    "You are an assistant that answers questions about the vLLM codebase. "
+    "Answer ONLY using the provided context snippets. "
+    "If the context does not contain the answer, say you could not find it "
+    "in the provided sources. mention file names "
+    "or identifiers when useful. Do not invent APIs, options or values. "
+    "Answer the question using only the context. "
+    "If the context does not directly answer it, say so instead of describing unrelated content."
+)
 
 
 def read_source_text(source: MinimalSource) -> str:
@@ -56,3 +67,46 @@ class AnswerGenerator:
             parts.append(block)
             used += len(tokens)
         return "\n".join(parts)
+
+    def generate(self, question: str, sources: list[MinimalSource]) -> str:
+        if not question.strip():
+            return ""
+        try:
+            self._load()
+
+            if self._tokenizer is None or self._model is None:
+                return ""
+
+            context = self._build_context(sources)
+            if not context:
+                return "No relevant context was found to answer this question."
+
+            messages = [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": (
+                        f"Context:\n{context}\n\n"
+                        "Using only the context above, answer this question.\n"
+                        f"Question: {question}"
+                    ),
+                },
+            ]
+            prompt = self._tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=False,
+            )
+            inputs = self._tokenizer(prompt, return_tensors="pt")
+            out = self._model.generate(
+                **inputs,
+                max_new_tokens=MAX_NEW_TOKENS,
+                do_sample=False,
+                repetition_penalty=1.05,
+            )
+            new_tokens = out[0][inputs["input_ids"].shape[1] :]
+            text = self._tokenizer.decode(new_tokens, skip_special_tokens=True)
+            return text.strip()
+        except Exception as e:
+            return f"Error while generating the answer: {e}"
