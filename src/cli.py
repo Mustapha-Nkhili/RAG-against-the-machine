@@ -12,7 +12,9 @@ from .models import (
 )
 from .retriever import Retriever, RetrieverError
 from .storage import (
+    StorageError,
     load_dataset,
+    load_search_results,
     save_answers,
     save_chunks,
     save_search_results,
@@ -197,3 +199,63 @@ class CLI:
             path = Path(save_directory) / "answer_result.json"
             save_answers(result, path)
             print(f"Saved student_search_results_and_answer to {path}")
+
+    def answer_dataset(
+        self,
+        student_search_results_path: str,
+        save_directory: str = (
+            "data/output/search_results_and_answer/UnansweredQuestions"
+        ),
+        context_k: int = 5,
+    ) -> None:
+        if (
+            not isinstance(context_k, int)
+            or isinstance(context_k, bool)
+            or context_k <= 0
+        ):
+            print("Answer Error: context_k must be a positive integer")
+            return
+
+        try:
+            data = load_search_results(Path(student_search_results_path))
+        except StorageError as e:
+            print(f"Answer Error: {e}")
+            return
+
+        from .generator import AnswerGenerator
+
+        generator = AnswerGenerator()
+        answers: list[MinimalAnswer] = []
+        total = len(data.search_results)
+        interrupted = False
+        print(f"Loaded {total} questions")
+
+        try:
+            for item in tqdm(data.search_results, desc="Answering", unit="q"):
+                text = generator.generate(
+                    item.question, item.retrieved_sources[:context_k]
+                )
+                answers.append(
+                    MinimalAnswer(
+                        question_id=item.question_id,
+                        question=item.question,
+                        retrieved_sources=item.retrieved_sources,
+                        answer=text,
+                    )
+                )
+        except KeyboardInterrupt:
+            interrupted = True
+            tqdm.write("Keyboard Interrupt detected")
+
+        if not answers:
+            print("No answer generated, nothing saved")
+            return
+
+        filename = Path(student_search_results_path).name
+        if interrupted:
+            filename = f"{Path(filename).stem}.partial.json"
+
+        result = StudentSearchResultsAndAnswer(search_results=answers, k=data.k)
+        path = Path(save_directory) / filename
+        save_answers(result, path)
+        print(f"Saved student_search_results_and_answer to {path}")
