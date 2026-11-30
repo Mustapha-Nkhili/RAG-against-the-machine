@@ -55,7 +55,8 @@ class CLI:
             raise IndexerError("no valid chunks exist on data")
 
         data_tokens = [
-            tokenize(c.text) for c in tqdm(chunks, desc="tokenizing", unit="chunk")
+            tokenize(f"{c.file_path}\n{c.text}")
+            for c in tqdm(chunks, desc="tokenizing", unit="chunk")
         ]
         with tqdm(total=3, desc="Building index", unit="step") as bar:
             bar.set_postfix_str("BM25 indexing")
