@@ -1,5 +1,7 @@
 from .models import MinimalSource
 
+IOU = 0.05
+
 
 def iou(a: MinimalSource, b: MinimalSource) -> float:
     if a.file_path != b.file_path:
@@ -11,3 +13,19 @@ def iou(a: MinimalSource, b: MinimalSource) -> float:
         return 0.0
     union = (a1 - a0) + (b1 - b0) - inter
     return inter / union
+
+
+def question_recall(
+    retrieved: list[MinimalSource], truth: list[MinimalSource]
+) -> float:
+    if len(truth) == 0:
+        return 0.0
+
+    found = 0
+    for t in truth:
+        for r in retrieved:
+            if iou(r, t) >= IOU:
+                found += 1
+                break
+
+    return found / len(truth)
