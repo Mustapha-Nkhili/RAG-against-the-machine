@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import bm25s
+import Stemmer
 from tqdm import tqdm
 
 from .chunker import SUPPORTED_EXTENSIONS, Chunker, ChunkerError
@@ -57,10 +58,14 @@ class CLI:
         if not chunks:
             raise IndexerError("no valid chunks exist on data")
 
-        data_tokens = [
-            tokenize(f"{c.file_path}\n{c.text}")
-            for c in tqdm(chunks, desc="tokenizing", unit="chunk")
-        ]
+        stemmer = Stemmer.Stemmer("english")
+        texts = [f"{c.file_path}\n{c.text}" for c in chunks]
+        data_tokens = bm25s.tokenize(
+            texts,
+            stopwords="en",
+            stemmer=stemmer,
+            show_progress=True,
+        )
         with tqdm(total=3, desc="Building index", unit="step") as bar:
             bar.set_postfix_str("BM25 indexing")
             retriever = bm25s.BM25()

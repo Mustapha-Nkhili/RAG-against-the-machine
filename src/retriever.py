@@ -1,10 +1,10 @@
 from pathlib import Path
 
 import bm25s
+import Stemmer
 
 from .models import MinimalSource
 from .storage import load_chunks
-from .tokenizer import tokenize
 
 
 class RetrieverError(Exception):
@@ -24,12 +24,18 @@ class Retriever:
         self.chunks = load_chunks(index_dir / "chunks.json")
 
     def search(self, query: str, k: int = 10) -> list[MinimalSource]:
-        tokens = tokenize(query)
+        stemmer = Stemmer.Stemmer("english")
+        tokens = bm25s.tokenize(
+            query,
+            stopwords="en",
+            stemmer=stemmer,
+            show_progress=True,
+        )
         k = min(k, len(self.chunks))
         if k <= 0 or not tokens:
             return []
 
-        ids, scores = self.bm25.retrieve([tokens], k=k, show_progress=False)
+        ids, scores = self.bm25.retrieve(tokens, k=k, show_progress=False)
         return [
             MinimalSource(
                 file_path=self.chunks[i].file_path,
