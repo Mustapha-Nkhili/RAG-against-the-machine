@@ -106,6 +106,42 @@ class Chunker:
             )
         return chunks
 
+    def _parse_heading(self, line: str) -> tuple[int, str] | None:
+        stripped = line.lstrip()
+        level = len(stripped) - len(stripped.lstrip("#"))
+        if not 1 <= level <= 6 or not stripped[level:].startswith(" "):
+            return None
+        title = stripped[level:].strip()
+        return (level, title) if title else None
+
+    def _find_markdown_headings(self, text: str) -> list[tuple[int, int, str]]:
+        headings: list[tuple[int, int, str]] = []
+        position = 0
+        is_in_block = False
+
+        for line in text.split("\n"):
+            if line.lstrip().startswith("```"):
+                is_in_block = not is_in_block
+            elif not is_in_block:
+                parsed = self._parse_heading(line)
+                if parsed is not None:
+                    headings.append((position, parsed[0], parsed[1]))
+            position += len(line) + 1
+
+        return headings
+
+    def _breadcrumb(self, headings: list[tuple[int, int, str]], start: int) -> str:
+        stack: list[tuple[int, str]] = []
+
+        for position, level, title in headings:
+            if position > start:
+                break
+            while stack and stack[-1][0] >= level:
+                stack.pop()
+            stack.append((level, title))
+
+        return " > ".join(title for _, title in stack)
+
     def _chunk_markdown(
         self, text: str, max_chunk_size: int, file_path: str
     ) -> list[Chunk]:
@@ -117,7 +153,13 @@ class Chunker:
             splited_range = self._split_range(text, start, end, max_chunk_size)
             splited_ranges += splited_range
 
-        return self._ranges_to_chunks(text, splited_ranges, file_path)
+        chunks = self._ranges_to_chunks(text, splited_ranges, file_path)
+
+        headings = self._find_markdown_headings(text)
+        for chunk in chunks:
+            chunk.context = self._breadcrumb(headings, chunk.first_character_index)
+
+        return chunks
 
     def _find_python_cut_points(self, text: str, max_size: int) -> list[int]:
         line_starts: list[int] = [0]
