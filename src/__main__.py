@@ -2,18 +2,18 @@ import sys
 
 import fire
 
-from .chunker import ChunkerError
-from .cli import CLI, IndexerError
+from .cli import CLI
+from .errors import RAGError
 
 
 def main() -> None:
     try:
         fire.Fire(CLI)
-    except ChunkerError as e:
-        print(f"Chunker Error: {e}")
+    except RAGError as e:
+        print(e, file=sys.stderr)
         sys.exit(1)
-    except IndexerError as e:
-        print(f"Indexer Error: {e}")
+    except KeyboardInterrupt:
+        print("Keyboard Interrupt detected", file=sys.stderr)
         sys.exit(1)
 
 

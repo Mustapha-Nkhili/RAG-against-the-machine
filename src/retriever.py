@@ -2,13 +2,10 @@ from pathlib import Path
 
 import bm25s
 
+from .errors import RetrieverError
 from .models import MinimalSource
 from .storage import load_chunks
 from .tokenizer import tokenize
-
-
-class RetrieverError(Exception):
-    pass
 
 
 class Retriever:
@@ -21,6 +18,8 @@ class Retriever:
             raise RetrieverError(f"no index found in {index_dir} run 'index' first")
         except OSError as e:
             raise RetrieverError(f"index in {index_dir} is corrupted: {e}")
+        except Exception as e:
+            raise RetrieverError(f"An unexpected error occured: {e}")
         self.chunks = load_chunks(index_dir / "chunks.json")
 
     def search(self, query: str, k: int = 10) -> list[MinimalSource]:

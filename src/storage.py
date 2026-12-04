@@ -3,16 +3,13 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from .errors import StorageError
 from .models import (
     Chunk,
     RagDataset,
     StudentSearchResults,
     StudentSearchResultsAndAnswer,
 )
-
-
-class StorageError(Exception):
-    pass
 
 
 def save_chunks(chunks: list[Chunk], path: Path) -> None:

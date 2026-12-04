@@ -4,7 +4,15 @@ from pathlib import Path
 import bm25s
 from tqdm import tqdm
 
-from .chunker import SUPPORTED_EXTENSIONS, Chunker, ChunkerError
+from .chunker import SUPPORTED_EXTENSIONS, Chunker
+from .errors import (
+    ChunkerError,
+    CLIError,
+    GeneratorError,
+    IndexerError,
+    RetrieverError,
+    StorageError,
+)
 from .evaluator import question_recall
 from .models import (
     AnsweredQuestion,
@@ -14,9 +22,8 @@ from .models import (
     StudentSearchResults,
     StudentSearchResultsAndAnswer,
 )
-from .retriever import Retriever, RetrieverError
+from .retriever import Retriever
 from .storage import (
-    StorageError,
     load_dataset,
     load_search_results,
     save_answers,
@@ -34,10 +41,6 @@ def _relative(file: Path) -> str:
         return file.as_posix()
 
 
-class IndexerError(Exception):
-    pass
-
-
 class CLI:
     def index(
         self,
@@ -50,13 +53,15 @@ class CLI:
             or isinstance(max_chunk_size, bool)
             or not 1 <= max_chunk_size <= 2000
         ):
-            raise IndexerError("max_chunk_size must be an integer from 1 to 2000")
+            raise IndexerError(
+                "Indexer Error: max_chunk_size must be an integer from 1 to 2000"
+            )
 
         raw_dir_path = Path(raw_dir)
         index_dir_path = Path(index_dir)
 
         if not raw_dir_path.is_dir():
-            raise IndexerError(f"folder not found: {raw_dir}")
+            raise IndexerError(f"Indexer Error: folder not found: {raw_dir}")
 
         files = sorted(
             f
@@ -64,7 +69,9 @@ class CLI:
             if f.is_file() and f.suffix.lower() in SUPPORTED_EXTENSIONS
         )
         if not files:
-            raise IndexerError(f"no supported file found under {raw_dir}")
+            raise IndexerError(
+                f"Indexer Error: no supported file found under {raw_dir}"
+            )
 
         chunker = Chunker()
         chunks = []
@@ -77,7 +84,7 @@ class CLI:
                 continue
 
         if not chunks:
-            raise IndexerError("no valid chunks exist on data")
+            raise IndexerError("Indexer Error: no valid chunks exist on data")
 
         data_tokens = [
             tokenize(f"{c.file_path}\n{c.context}\n{c.text}")
@@ -98,7 +105,9 @@ class CLI:
                 save_chunks(chunks, Path(f"{index_dir_path}/chunks.json"))
                 bar.update()
         except (OSError, StorageError) as e:
-            raise IndexerError(f"cannot write index to {index_dir_path}: {e}")
+            raise IndexerError(
+                f"Indexer Error: cannot write index to {index_dir_path}: {e}"
+            )
 
         print(f"Ingestion complete! Indices saved under {index_dir_path}/")
 
@@ -111,19 +120,16 @@ class CLI:
     ) -> None:
         query = str(query).strip()
         if not query:
-            print("Search Error: the query is empty")
-            return
+            raise CLIError("Search Error: the query is empty")
 
         if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
-            print("Search Error: k must be a positive integer")
-            return
+            raise CLIError("Search Error: k must be a positive integer")
 
         try:
             retriever = Retriever(Path(index_dir))
             sources = retriever.search(query, k)
         except RetrieverError as e:
-            print(f"Search Error: retrieval failed: {e}")
-            return
+            raise CLIError(f"Search Error: retrieval failed: {e}")
 
         if not sources:
             print("No relevant sources found")
@@ -158,11 +164,15 @@ class CLI:
         index_dir: str = "data/processed",
     ) -> None:
         if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
-            print("Search Error: k must be a positive integer")
-            return
+            raise CLIError("Search Error: k must be a positive integer")
 
-        dataset = load_dataset(Path(dataset_path))
-        retriever = Retriever(Path(index_dir))
+        try:
+            dataset = load_dataset(Path(dataset_path))
+            retriever = Retriever(Path(index_dir))
+        except RetrieverError as e:
+            raise CLIError(f"Search Dataset Error: retrieval failed: {e}")
+        except StorageError as e:
+            raise CLIError(f"Search Dataset Error: failed to load dataset: {e}")
 
         results = StudentSearchResults(
             search_results=[
@@ -189,31 +199,27 @@ class CLI:
     ) -> None:
         query = str(query).strip()
         if not query:
-            print("Answer Error: the query is empty")
-            return
+            raise CLIError("Answer Error: the query is empty")
 
         if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
-            print("Answer Error: k must be a positive integer")
-            return
+            raise CLIError("Answer Error: k must be a positive integer")
 
         try:
             retriever = Retriever(Path(index_dir))
             sources = retriever.search(query, k)
         except RetrieverError as e:
-            print(f"Answer Error: retrieval failed: {e}")
-            return
+            raise CLIError(f"Answer Error: retrieval failed: {e}")
 
         if not sources:
-            print("No relevant sources found, cannot answer")
+            print("No relevant sources found, cannot answer this query")
             return
 
         from .generator import AnswerGenerator
 
         try:
             text = AnswerGenerator().generate(query, sources)
-        except KeyboardInterrupt:
-            print("Keyboard Interrupt detected")
-            return
+        except GeneratorError as e:
+            raise CLIError(f"Answer Error: {e}")
 
         if save_directory is None:
             print(f"Answer:\n{text}\n")
@@ -246,14 +252,12 @@ class CLI:
             or isinstance(context_k, bool)
             or context_k <= 0
         ):
-            print("Answer Error: context_k must be a positive integer")
-            return
+            raise CLIError("Answer Dataset Error: context_k must be a positive integer")
 
         try:
             data = load_search_results(Path(student_search_results_path))
         except StorageError as e:
-            print(f"Answer Error: {e}")
-            return
+            raise CLIError(f"Answer Dataset Error: {e}")
 
         from .generator import AnswerGenerator
 
@@ -263,6 +267,7 @@ class CLI:
         interrupted = False
         print(f"Loaded {total} questions")
 
+        failure: GeneratorError | None = None
         try:
             for item in tqdm(data.search_results, desc="Answering", unit="q"):
                 text = generator.generate(
@@ -276,11 +281,18 @@ class CLI:
                         answer=text,
                     )
                 )
+        except GeneratorError as e:
+            interrupted = True
+            failure = e
+            tqdm.write(f"Answer Dataset Error: {e}")
+            tqdm.write("trying to save the generated answers")
         except KeyboardInterrupt:
             interrupted = True
             tqdm.write("Keyboard Interrupt detected")
 
         if not answers:
+            if failure is not None:
+                raise CLIError(f"Answer Dataset Error: {failure}")
             print("No answer generated, nothing saved")
             return
 
@@ -298,8 +310,7 @@ class CLI:
             search_result = load_search_results(Path(student_search_results_path))
             dataset = load_dataset(Path(dataset_path))
         except StorageError as e:
-            print(f"Evaluate Error: {e}")
-            return
+            raise CLIError(f"Evaluate Error: {e}")
 
         truth_by_id: dict[str, list[MinimalSource]] = {}
         for q in dataset.rag_questions:
@@ -307,8 +318,7 @@ class CLI:
                 truth_by_id[q.question_id] = q.sources
 
         if not truth_by_id:
-            print("Evaluate Error: dataset has no answered questions")
-            return
+            raise CLIError("Evaluate Error: dataset has no answered questions")
 
         ks = [1, 3, 5, 10]
         totals: dict[int, float] = {k: 0.0 for k in ks}
@@ -323,8 +333,7 @@ class CLI:
                 totals[k] += question_recall(item.retrieved_sources[:k], truth)
 
         if counted == 0:
-            print("Evaluate Error: no matching question_id between the files")
-            return
+            raise CLIError("Evaluate Error: no matching question_id between the files")
 
         for k in ks:
             print(f"Recall@{k}: {totals[k] / counted:.3f}")

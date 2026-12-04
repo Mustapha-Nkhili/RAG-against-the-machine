@@ -1,3 +1,4 @@
+from .errors import GeneratorError
 from .models import MinimalSource
 
 MODEL_NAME = "Qwen/Qwen3-0.6B"
@@ -49,7 +50,7 @@ class AnswerGenerator:
     def _build_context(self, sources: list[MinimalSource]) -> str:
         self._load()
         if self._tokenizer is None:
-            return ""
+            raise GeneratorError("model not loaded")
 
         parts: list[str] = []
         used = 0
@@ -70,16 +71,18 @@ class AnswerGenerator:
 
     def generate(self, question: str, sources: list[MinimalSource]) -> str:
         if not question.strip():
-            return ""
+            raise GeneratorError("empty question")
         try:
             self._load()
 
             if self._tokenizer is None or self._model is None:
-                return ""
+                raise GeneratorError("model or tokenizer not loaded")
 
+            if not sources:
+                return "No relevant context was found to answer this question."
             context = self._build_context(sources)
             if not context:
-                return "No relevant context was found to answer this question."
+                raise GeneratorError("none of the sources could be read")
 
             messages = [
                 {"role": "system", "content": SYSTEM_PROMPT},
@@ -108,5 +111,7 @@ class AnswerGenerator:
             new_tokens = out[0][inputs["input_ids"].shape[1] :]
             text = self._tokenizer.decode(new_tokens, skip_special_tokens=True)
             return text.strip()
+        except GeneratorError:
+            raise
         except Exception as e:
-            return f"Error while generating the answer: {e}"
+            raise GeneratorError(f"Error while generating the answer: {e}")

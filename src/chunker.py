@@ -2,12 +2,8 @@ import ast
 from itertools import pairwise
 from pathlib import Path
 
+from .errors import ChunkerError
 from .models import Chunk
-
-
-class ChunkerError(Exception):
-    pass
-
 
 SUPPORTED_EXTENSIONS = {".py", ".md", ".txt"}
 
