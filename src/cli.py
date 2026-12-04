@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import bm25s
@@ -23,6 +24,14 @@ from .storage import (
     save_search_results,
 )
 from .tokenizer import tokenize
+
+
+def _relative(file: Path) -> str:
+    absolute_path = Path(os.path.abspath(file))
+    try:
+        return absolute_path.relative_to(Path().cwd()).as_posix()
+    except ValueError:
+        return file.as_posix()
 
 
 class IndexerError(Exception):
@@ -61,7 +70,7 @@ class CLI:
         chunks = []
         for file in tqdm(files, desc="Chunking", unit="file"):
             try:
-                file_chunks = chunker.chunk_file(str(file), max_chunk_size)
+                file_chunks = chunker.chunk_file(_relative(file), max_chunk_size)
                 chunks.extend(file_chunks)
             except ChunkerError as e:
                 tqdm.write(f"{file} SKIPPED: {e}")
