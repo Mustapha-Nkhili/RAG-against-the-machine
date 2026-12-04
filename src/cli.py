@@ -4,9 +4,12 @@ import bm25s
 from tqdm import tqdm
 
 from .chunker import SUPPORTED_EXTENSIONS, Chunker, ChunkerError
+from .evaluator import question_recall
 from .models import (
+    AnsweredQuestion,
     MinimalAnswer,
     MinimalSearchResults,
+    MinimalSource,
     StudentSearchResults,
     StudentSearchResultsAndAnswer,
 )
@@ -55,7 +58,8 @@ class CLI:
             raise IndexerError("no valid chunks exist on data")
 
         data_tokens = [
-            tokenize(c.text) for c in tqdm(chunks, desc="tokenizing", unit="chunk")
+            tokenize(f"{c.file_path}\n{c.context}\n{c.text}")
+            for c in tqdm(chunks, desc="tokenizing", unit="chunk")
         ]
         with tqdm(total=3, desc="Building index", unit="step") as bar:
             bar.set_postfix_str("BM25 indexing")
@@ -259,3 +263,39 @@ class CLI:
         path = Path(save_directory) / filename
         save_answers(result, path)
         print(f"Saved student_search_results_and_answer to {path}")
+
+    def evaluate(self, student_search_results_path: str, dataset_path: str) -> None:
+        try:
+            search_result = load_search_results(Path(student_search_results_path))
+            dataset = load_dataset(Path(dataset_path))
+        except StorageError as e:
+            print(f"Evaluate Error: {e}")
+            return
+
+        truth_by_id: dict[str, list[MinimalSource]] = {}
+        for q in dataset.rag_questions:
+            if isinstance(q, AnsweredQuestion):
+                truth_by_id[q.question_id] = q.sources
+
+        if not truth_by_id:
+            print("Evaluate Error: dataset has no answered questions")
+            return
+
+        ks = [1, 3, 5, 10]
+        totals: dict[int, float] = {k: 0.0 for k in ks}
+        counted = 0
+
+        for item in search_result.search_results:
+            truth = truth_by_id.get(item.question_id)
+            if truth is None:
+                continue
+            counted += 1
+            for k in ks:
+                totals[k] += question_recall(item.retrieved_sources[:k], truth)
+
+        if counted == 0:
+            print("Evaluate Error: no matching question_id between the files")
+            return
+
+        for k in ks:
+            print(f"Recall@{k}: {totals[k] / counted:.3f}")

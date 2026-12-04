@@ -11,6 +11,7 @@ class MinimalSource(BaseModel):
 
 class Chunk(MinimalSource):
     text: str
+    context: str = ""
 
 
 class MinimalSearchResults(BaseModel):
