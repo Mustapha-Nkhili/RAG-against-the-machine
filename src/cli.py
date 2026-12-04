@@ -30,28 +30,41 @@ class IndexerError(Exception):
 
 
 class CLI:
-    def index(self, max_chunk_size: int = 2000) -> None:
-        chunker = Chunker()
-        raw_dir = Path("data/raw")
-        if not raw_dir.is_dir():
+    def index(
+        self,
+        max_chunk_size: int = 2000,
+        raw_dir: str = "data/raw",
+        index_dir: str = "data/processed",
+    ) -> None:
+        if (
+            not isinstance(max_chunk_size, int)
+            or isinstance(max_chunk_size, bool)
+            or not 1 <= max_chunk_size <= 2000
+        ):
+            raise IndexerError("max_chunk_size must be an integer from 1 to 2000")
+
+        raw_dir_path = Path(raw_dir)
+        index_dir_path = Path(index_dir)
+
+        if not raw_dir_path.is_dir():
             raise IndexerError(f"folder not found: {raw_dir}")
 
         files = sorted(
             f
-            for f in raw_dir.rglob("*")
+            for f in raw_dir_path.rglob("*")
             if f.is_file() and f.suffix.lower() in SUPPORTED_EXTENSIONS
         )
         if not files:
             raise IndexerError(f"no supported file found under {raw_dir}")
 
+        chunker = Chunker()
         chunks = []
-
         for file in tqdm(files, desc="Chunking", unit="file"):
             try:
                 file_chunks = chunker.chunk_file(str(file), max_chunk_size)
                 chunks.extend(file_chunks)
-            except ChunkerError:
-                tqdm.write(f"{file} has an error SKIPPED")
+            except ChunkerError as e:
+                tqdm.write(f"{file} SKIPPED: {e}")
                 continue
 
         if not chunks:
@@ -61,21 +74,24 @@ class CLI:
             tokenize(f"{c.file_path}\n{c.context}\n{c.text}")
             for c in tqdm(chunks, desc="tokenizing", unit="chunk")
         ]
-        with tqdm(total=3, desc="Building index", unit="step") as bar:
-            bar.set_postfix_str("BM25 indexing")
-            retriever = bm25s.BM25()
-            retriever.index(data_tokens, show_progress=False)
-            bar.update()
+        try:
+            with tqdm(total=3, desc="Building index", unit="step") as bar:
+                bar.set_postfix_str("BM25 indexing")
+                retriever = bm25s.BM25()
+                retriever.index(data_tokens, show_progress=False)
+                bar.update()
 
-            bar.set_postfix_str("saving BM25")
-            retriever.save("data/processed/bm25")
-            bar.update()
+                bar.set_postfix_str("saving BM25")
+                retriever.save(f"{index_dir_path}/bm25")
+                bar.update()
 
-            bar.set_postfix_str("saving chunks")
-            save_chunks(chunks, Path("data/processed/chunks.json"))
-            bar.update()
+                bar.set_postfix_str("saving chunks")
+                save_chunks(chunks, Path(f"{index_dir_path}/chunks.json"))
+                bar.update()
+        except (OSError, StorageError) as e:
+            raise IndexerError(f"cannot write index to {index_dir_path}: {e}")
 
-        print("Ingestion complete! Indices saved under data/processed/")
+        print(f"Ingestion complete! Indices saved under {index_dir_path}/")
 
     def search(
         self,
