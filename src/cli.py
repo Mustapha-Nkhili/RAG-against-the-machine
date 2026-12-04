@@ -118,8 +118,12 @@ class CLI:
             print("Search Error: k must be a positive integer")
             return
 
-        retriever = Retriever(Path(index_dir))
-        sources = retriever.search(query, k)
+        try:
+            retriever = Retriever(Path(index_dir))
+            sources = retriever.search(query, k)
+        except RetrieverError as e:
+            print(f"Search Error: retrieval failed: {e}")
+            return
 
         if not sources:
             print("No relevant sources found")
