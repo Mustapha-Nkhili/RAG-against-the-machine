@@ -19,8 +19,8 @@ class Retriever:
                 `chunks.json`. Defaults to `Path("data/processed")`.
 
         Raises:
-            RetrieverError: If the BM25 index is missing, corrupted, or fails
-                to load.
+            RetrieverError: If the BM25 index is missing, corrupted, fails
+                to load or chunks json file is out of sync.
             StorageError: If `chunks.json` cannot be loaded or validated.
         """
 
@@ -35,6 +35,11 @@ class Retriever:
         except Exception as e:
             raise RetrieverError(f"An unexpected error occured: {e}")
         self.chunks = load_chunks(index_dir / "chunks.json")
+
+        if self.bm25.scores["num_docs"] != len(self.chunks):
+            raise RetrieverError(
+                f"chunks.json in {index_dir} is out of sync, run 'index' command again"
+            )
 
     def search(self, query: str, k: int = 10) -> list[MinimalSource]:
         """Search the index and return up to `k` matching source spans.
