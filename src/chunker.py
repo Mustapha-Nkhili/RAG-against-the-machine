@@ -295,7 +295,9 @@ class Chunker:
 
         return positions
 
-    def _chunk_python(self, text: str, max_chunk_size: int, file_path: str):
+    def _chunk_python(
+        self, text: str, max_chunk_size: int, file_path: str
+    ) -> list[Chunk]:
         """Split Python source code along AST definition and newline boundaries.
 
         Args:
