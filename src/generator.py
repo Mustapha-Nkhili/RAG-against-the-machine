@@ -17,6 +17,16 @@ SYSTEM_PROMPT = (
 
 
 def read_source_text(source: MinimalSource) -> str:
+    """Read and return the character slice specified by a `MinimalSource`.
+
+    Args:
+        source: Source span containing the file path and inclusive start/end
+            character indices.
+
+    Returns:
+        The extracted text slice, or an empty string if the file cannot be
+        read.
+    """
     try:
         with open(source.file_path, "r", encoding="utf-8", errors="replace") as f:
             text = f.read()
@@ -29,12 +39,21 @@ def read_source_text(source: MinimalSource) -> str:
 
 
 class AnswerGenerator:
+    """Generates answers to questions using a Hugging Face LLM."""
+
     def __init__(self, model_name: str = MODEL_NAME) -> None:
+        """Initialize the generator without loading model weights immediately.
+
+        Args:
+            model_name: Hugging Face model identifier or local path to load on
+                first use.
+        """
         self.model_name = model_name
         self._tokenizer = None
         self._model = None
 
     def _load(self) -> None:
+        """Lazily load the tokenizer and causal language model into memory."""
         if self._model is not None:
             return
 
@@ -48,6 +67,20 @@ class AnswerGenerator:
         )
 
     def _build_context(self, sources: list[MinimalSource]) -> str:
+        """Format retrieved source snippets into a token-bounded context string.
+
+        Numbered source blocks are added until `MAX_CONTEXT_TOKENS` is reached.
+        If the very first source exceeds the limit, it is truncated to fit.
+
+        Args:
+            sources: Ordered list of retrieved source spans.
+
+        Returns:
+            A newline-joined string of numbered source snippets.
+
+        Raises:
+            GeneratorError: If the tokenizer is not loaded.
+        """
         self._load()
         if self._tokenizer is None:
             raise GeneratorError("model not loaded")
@@ -70,6 +103,21 @@ class AnswerGenerator:
         return "\n".join(parts)
 
     def generate(self, question: str, sources: list[MinimalSource]) -> str:
+        """Generate an answer to a question grounded in the provided sources.
+
+        Args:
+            question: User question to answer.
+            sources: Retrieved source spans used as context.
+
+        Returns:
+            The generated answer text, or a fallback message if `sources` is
+            empty.
+
+        Raises:
+            GeneratorError: If `question` is blank, the model fails to load,
+                none of the source files can be read, or inference raises an
+                exception.
+        """
         if not question.strip():
             raise GeneratorError("empty question")
         try:
