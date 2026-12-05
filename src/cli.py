@@ -34,6 +34,18 @@ from .tokenizer import tokenize
 
 
 def _relative(file: Path) -> str:
+    """Convert a file path into a POSIX path relative to the current directory.
+
+    Falls back to the input path in POSIX format if the file is outside the
+    current working directory.
+
+    Args:
+        file: Path to convert.
+
+    Returns:
+        A forward-slash separated relative path string, or the original path
+        in POSIX format if it cannot be made relative to `Path.cwd()`.
+    """
     absolute_path = Path(os.path.abspath(file))
     try:
         return absolute_path.relative_to(Path().cwd()).as_posix()
@@ -42,12 +54,27 @@ def _relative(file: Path) -> str:
 
 
 class CLI:
+    """Exposes command-line commands for indexing, searching, answering, and evaluating."""
+
     def index(
         self,
         max_chunk_size: int = 2000,
         raw_dir: str = "data/raw",
         index_dir: str = "data/processed",
     ) -> None:
+        """Chunk raw files, build a BM25 search index, and save both to disk.
+
+        Args:
+            max_chunk_size: Maximum character length per chunk (1 to 2000).
+            raw_dir: Directory containing raw source files to index.
+            index_dir: Directory where the BM25 index and `chunks.json` are
+                written.
+
+        Raises:
+            IndexerError: If `max_chunk_size` is out of bounds, `raw_dir` does
+                not exist, no supported files or valid chunks are found, or
+                writing the index to disk fails.
+        """
         if (
             not isinstance(max_chunk_size, int)
             or isinstance(max_chunk_size, bool)
@@ -118,6 +145,21 @@ class CLI:
         index_dir: str = "data/processed",
         save_directory: str | None = None,
     ) -> None:
+        """Retrieve the top-`k` relevant chunks for a single query.
+
+        Prints ranked results to the console or saves them to
+        `search_result.json` when `save_directory` is given.
+
+        Args:
+            query: Search query string.
+            k: Number of top sources to retrieve (must be positive).
+            index_dir: Directory containing the saved BM25 index and chunks.
+            save_directory: Optional directory to write `search_result.json`.
+
+        Raises:
+            CLIError: If `query` is empty, `k` is not a positive integer, or
+                retrieval fails.
+        """
         query = str(query).strip()
         if not query:
             raise CLIError("Search Error: the query is empty")
@@ -163,6 +205,19 @@ class CLI:
         save_directory: str = "data/output/search_results/UnansweredQuestions",
         index_dir: str = "data/processed",
     ) -> None:
+        """Run retrieval across all questions in a dataset and save results.
+
+        Args:
+            dataset_path: Path to the input dataset JSON file.
+            k: Number of top sources to retrieve per question.
+            save_directory: Directory where the output JSON file is saved using
+                the input dataset's filename.
+            index_dir: Directory containing the saved BM25 index and chunks.
+
+        Raises:
+            CLIError: If `k` is not a positive integer, loading the dataset
+                fails, or retrieval fails.
+        """
         if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
             raise CLIError("Search Error: k must be a positive integer")
 
@@ -197,6 +252,21 @@ class CLI:
         index_dir: str = "data/processed",
         save_directory: str | None = None,
     ) -> None:
+        """Retrieve relevant chunks and generate an answer for a single query.
+
+        Prints the generated answer to the console or saves both sources and
+        answer to `answer_result.json` when `save_directory` is given.
+
+        Args:
+            query: Question to answer.
+            k: Number of top sources to retrieve as context.
+            index_dir: Directory containing the saved BM25 index and chunks.
+            save_directory: Optional directory to write `answer_result.json`.
+
+        Raises:
+            CLIError: If `query` is empty, `k` is not a positive integer,
+                retrieval fails, or answer generation fails.
+        """
         query = str(query).strip()
         if not query:
             raise CLIError("Answer Error: the query is empty")
@@ -247,6 +317,26 @@ class CLI:
         ),
         context_k: int = 5,
     ) -> None:
+        """Generate and save answers for all questions in a search results file.
+
+        Uses the top `context_k` retrieved sources per question as context. If
+        generation fails or is interrupted partway through, any answers already
+        generated are saved to a `.partial.json` file.
+
+        Args:
+            student_search_results_path: Path to the saved search results JSON
+                file.
+            save_directory: Directory where the answered results JSON file is
+                written, keeping the input filename (or adding `.partial.json`
+                if interrupted).
+            context_k: Number of top retrieved sources to pass as context per
+                question (must be positive).
+
+        Raises:
+            CLIError: If `context_k` is not a positive integer, loading the
+                search results fails, or answer generation fails before any
+                answers are produced.
+        """
         if (
             not isinstance(context_k, int)
             or isinstance(context_k, bool)
@@ -306,6 +396,22 @@ class CLI:
         print(f"Saved student_search_results_and_answer to {path}")
 
     def evaluate(self, student_search_results_path: str, dataset_path: str) -> None:
+        """Calculate and print average Recall@k scores against ground-truth sources.
+
+        Compares retrieved sources in `student_search_results_path` against
+        answered questions in `dataset_path` at cutoffs `k` in `[1, 3, 5, 10]`.
+
+        Args:
+            student_search_results_path: Path to the saved search results JSON
+                file to evaluate.
+            dataset_path: Path to the ground-truth dataset JSON file containing
+                answered questions.
+
+        Raises:
+            CLIError: If loading either file fails, the dataset contains no
+                answered questions, or no matching `question_id` entries exist
+                between the two files.
+        """
         try:
             search_result = load_search_results(Path(student_search_results_path))
             dataset = load_dataset(Path(dataset_path))
