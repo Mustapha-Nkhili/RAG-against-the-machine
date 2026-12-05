@@ -33,26 +33,6 @@ class Chunker:
 
         return text
 
-    def character_text_splitter(
-        self, text: str, file_path: str, max_chunk_size: int
-    ) -> list[Chunk]:
-        if max_chunk_size < 1:
-            raise ChunkerError("max_chunk_size must be at least 1")
-
-        chunks: list[Chunk] = []
-        for start in range(0, len(text), max_chunk_size):
-            last = min(start + max_chunk_size, len(text)) - 1
-            chunks.append(
-                Chunk(
-                    file_path=file_path,
-                    first_character_index=start,
-                    last_character_index=last,
-                    text=text[start : last + 1],
-                )
-            )
-
-        return chunks
-
     def _find_markdown_cut_points(self, text: str) -> list[int]:
         """Find character offsets of Markdown headings outside fenced code blocks.
 
