@@ -7,6 +7,7 @@ from .errors import RAGError
 
 
 def main() -> None:
+    """Execute the command-line interface and handle top-level exceptions."""
     try:
         fire.Fire(CLI)
     except RAGError as e:
