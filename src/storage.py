@@ -52,7 +52,7 @@ def load_chunks(path: Path) -> list[Chunk]:
             data = json.load(file)
     except OSError as e:
         raise StorageError(f"cannot read {path}: {e}")
-    except json.JSONDecodeError as e:
+    except ValueError as e:
         raise StorageError(f"{path} is not valid JSON: {e}")
 
     if not isinstance(data, list):
@@ -103,7 +103,7 @@ def load_dataset(path: Path) -> RagDataset:
             data = json.load(file)
     except OSError as e:
         raise StorageError(f"cannot read {path}: {e}") from e
-    except json.JSONDecodeError as e:
+    except ValueError as e:
         raise StorageError(f"{path} is not valid JSON: {e}") from e
 
     try:
@@ -152,7 +152,7 @@ def load_search_results(path: Path) -> StudentSearchResults:
             data = json.load(file)
     except OSError as e:
         raise StorageError(f"cannot read {path}: {e}")
-    except json.JSONDecodeError as e:
+    except ValueError as e:
         raise StorageError(f"{path} is not valid JSON: {e}")
 
     try:
