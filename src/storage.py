@@ -13,6 +13,17 @@ from .models import (
 
 
 def save_chunks(chunks: list[Chunk], path: Path) -> None:
+    """Serialize a list of `Chunk` objects to a JSON file.
+
+    Creates parent directories automatically if they do not exist.
+
+    Args:
+        chunks: Chunks to write to disk.
+        path: Destination JSON file path.
+
+    Raises:
+        StorageError: If creating directories or writing the file fails.
+    """
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -24,6 +35,18 @@ def save_chunks(chunks: list[Chunk], path: Path) -> None:
 
 
 def load_chunks(path: Path) -> list[Chunk]:
+    """Read and validate a list of `Chunk` objects from a JSON file.
+
+    Args:
+        path: Path to the JSON file containing serialized chunks.
+
+    Returns:
+        A list of validated `Chunk` instances.
+
+    Raises:
+        StorageError: If the file cannot be read, contains invalid JSON, is
+            not a JSON list, or fails Pydantic validation.
+    """
     try:
         with path.open(encoding="utf-8") as file:
             data = json.load(file)
@@ -41,6 +64,17 @@ def load_chunks(path: Path) -> list[Chunk]:
 
 
 def save_search_results(search_result: StudentSearchResults, path: Path) -> None:
+    """Write a `StudentSearchResults` object to a formatted JSON file.
+
+    Creates parent directories automatically if they do not exist.
+
+    Args:
+        search_result: Retrieval results to save.
+        path: Destination JSON file path.
+
+    Raises:
+        StorageError: If creating directories or writing the file fails.
+    """
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -52,6 +86,18 @@ def save_search_results(search_result: StudentSearchResults, path: Path) -> None
 
 
 def load_dataset(path: Path) -> RagDataset:
+    """Load and validate a `RagDataset` from a JSON file.
+
+    Args:
+        path: Path to the dataset JSON file.
+
+    Returns:
+        A validated `RagDataset` instance.
+
+    Raises:
+        StorageError: If reading the file, parsing JSON, or validating the
+            dataset schema fails.
+    """
     try:
         with path.open(encoding="utf-8") as file:
             data = json.load(file)
@@ -67,6 +113,17 @@ def load_dataset(path: Path) -> RagDataset:
 
 
 def save_answers(result: StudentSearchResultsAndAnswer, path: Path) -> None:
+    """Write a `StudentSearchResultsAndAnswer` object to a formatted JSON file.
+
+    Creates parent directories automatically if they do not exist.
+
+    Args:
+        result: Retrieval and generated answer results to save.
+        path: Destination JSON file path.
+
+    Raises:
+        StorageError: If creating directories or writing the file fails.
+    """
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -78,6 +135,18 @@ def save_answers(result: StudentSearchResultsAndAnswer, path: Path) -> None:
 
 
 def load_search_results(path: Path) -> StudentSearchResults:
+    """Load and validate a `StudentSearchResults` object from a JSON file.
+
+    Args:
+        path: Path to the saved search results JSON file.
+
+    Returns:
+        A validated `StudentSearchResults` instance.
+
+    Raises:
+        StorageError: If reading the file, parsing JSON, or validating the
+            search results schema fails.
+    """
     try:
         with path.open(encoding="utf-8") as file:
             data = json.load(file)
