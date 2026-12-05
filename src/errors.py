@@ -1,26 +1,26 @@
 class RAGError(Exception):
-    pass
+    """Base exception for all errors raised by the RAG application."""
 
 
 class CLIError(RAGError):
-    pass
+    """Raised when command-line input validation or command execution fails."""
 
 
 class IndexerError(RAGError):
-    pass
+    """Raised when document discovery, indexing, or index persistence fails."""
 
 
 class RetrieverError(RAGError):
-    pass
+    """Raised when loading the search index or retrieving sources fails."""
 
 
 class GeneratorError(RAGError):
-    pass
+    """Raised when answer generation via the language model fails."""
 
 
 class ChunkerError(RAGError):
-    pass
+    """Raised when reading a file or splitting its content into chunks fails."""
 
 
 class StorageError(RAGError):
-    pass
+    """Raised when reading or writing JSON datasets, chunks, or results fails."""
