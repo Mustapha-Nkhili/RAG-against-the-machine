@@ -8,6 +8,18 @@ stemmer = Stemmer.Stemmer("english")
 
 
 def tokenize(text: str) -> list[str]:
+    """Extract, split, and stem identifier and word tokens for BM25 search.
+
+    Finds alphanumeric identifiers and numbers, keeps each full lowercased
+    token, and splits camelCase or snake_case identifiers into sub-parts of
+    at least 3 characters before applying English stemming.
+
+    Args:
+        text: Input text or source code to tokenize.
+
+    Returns:
+        A list of lowercased, stemmed token strings.
+    """
     tokens: list[str] = []
 
     for word in WORD.findall(text):

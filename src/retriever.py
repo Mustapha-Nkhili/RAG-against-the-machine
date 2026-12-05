@@ -9,7 +9,21 @@ from .tokenizer import tokenize
 
 
 class Retriever:
+    """Retrieves relevant source spans from a saved BM25 index."""
+
     def __init__(self, index_dir: Path | None = None) -> None:
+        """Load the BM25 index and serialized chunks from disk.
+
+        Args:
+            index_dir: Directory containing the `bm25` index folder and
+                `chunks.json`. Defaults to `Path("data/processed")`.
+
+        Raises:
+            RetrieverError: If the BM25 index is missing, corrupted, or fails
+                to load.
+            StorageError: If `chunks.json` cannot be loaded or validated.
+        """
+
         if index_dir is None:
             index_dir = Path("data/processed")
         try:
@@ -23,6 +37,19 @@ class Retriever:
         self.chunks = load_chunks(index_dir / "chunks.json")
 
     def search(self, query: str, k: int = 10) -> list[MinimalSource]:
+        """Search the index and return up to `k` matching source spans.
+
+        Tokenizes the query, scores indexed chunks using BM25, and filters out
+        results with a score of zero or lower.
+
+        Args:
+            query: Search query string.
+            k: Maximum number of top results to return.
+
+        Returns:
+            A ranked list of `MinimalSource` spans with positive BM25 scores,
+            or an empty list if `k <= 0` or `query` produces no tokens.
+        """
         tokens = tokenize(query)
         k = min(k, len(self.chunks))
         if k <= 0 or not tokens:
