@@ -12,7 +12,8 @@ SYSTEM_PROMPT = (
     "in the provided sources. mention file names "
     "or identifiers when useful. Do not invent APIs, options or values. "
     "Answer the question using only the context. "
-    "If the context does not directly answer it, say so instead of describing unrelated content."
+    "If the context does not directly answer it, "
+    "say so instead of describing unrelated content."
 )
 
 
@@ -28,7 +29,9 @@ def read_source_text(source: MinimalSource) -> str:
         read.
     """
     try:
-        with open(source.file_path, "r", encoding="utf-8", errors="replace") as f:
+        with open(
+            source.file_path, "r", encoding="utf-8", errors="replace"
+        ) as f:
             text = f.read()
     except OSError:
         return ""
@@ -67,7 +70,8 @@ class AnswerGenerator:
         )
 
     def _build_context(self, sources: list[MinimalSource]) -> str:
-        """Format retrieved source snippets into a token-bounded context string.
+        """Format retrieved source snippets into a token-bounded
+            context string.
 
         Numbered source blocks are added until `MAX_CONTEXT_TOKENS` is reached.
         If the very first source exceeds the limit, it is truncated to fit.
@@ -127,7 +131,9 @@ class AnswerGenerator:
                 raise GeneratorError("model or tokenizer not loaded")
 
             if not sources:
-                return "No relevant context was found to answer this question."
+                return (
+                    "No relevant context was found to answer this question."
+                )
             context = self._build_context(sources)
             if not context:
                 raise GeneratorError("none of the sources could be read")
@@ -156,8 +162,10 @@ class AnswerGenerator:
                 do_sample=False,
                 repetition_penalty=1.05,
             )
-            new_tokens = out[0][inputs["input_ids"].shape[1] :]
-            text = self._tokenizer.decode(new_tokens, skip_special_tokens=True)
+            new_tokens = out[0][inputs["input_ids"].shape[1]:]
+            text = self._tokenizer.decode(
+                new_tokens, skip_special_tokens=True
+            )
             return text.strip()
         except GeneratorError:
             raise

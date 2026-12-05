@@ -19,8 +19,10 @@ class GeneratorError(RAGError):
 
 
 class ChunkerError(RAGError):
-    """Raised when reading a file or splitting its content into chunks fails."""
+    """Raised when reading a file or splitting its content
+    into chunks fails."""
 
 
 class StorageError(RAGError):
-    """Raised when reading or writing JSON datasets, chunks, or results fails."""
+    """Raised when reading or writing JSON datasets, chunks,
+    or results fails."""

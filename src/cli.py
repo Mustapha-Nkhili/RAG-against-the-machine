@@ -54,7 +54,8 @@ def _relative(file: Path) -> str:
 
 
 class CLI:
-    """Exposes command-line commands for indexing, searching, answering, and evaluating."""
+    """Exposes command-line commands for indexing, searching, answering,
+    and evaluating."""
 
     def index(
         self,
@@ -81,7 +82,8 @@ class CLI:
             or not 1 <= max_chunk_size <= 2000
         ):
             raise IndexerError(
-                "Indexer Error: max_chunk_size must be an integer from 1 to 2000"
+                "Indexer Error: max_chunk_size must be an integer "
+                "from 1 to 2000"
             )
 
         raw_dir_path = Path(raw_dir)
@@ -104,7 +106,9 @@ class CLI:
         chunks = []
         for file in tqdm(files, desc="Chunking", unit="file"):
             try:
-                file_chunks = chunker.chunk_file(_relative(file), max_chunk_size)
+                file_chunks = chunker.chunk_file(
+                    _relative(file), max_chunk_size
+                )
                 chunks.extend(file_chunks)
             except ChunkerError as e:
                 tqdm.write(f"{file} SKIPPED: {e}")
@@ -188,10 +192,10 @@ class CLI:
             k=k,
         )
         if save_directory is None:
-            for rank, source in enumerate(sources, start=1):
+            for rank, src in enumerate(sources, start=1):
                 print(
-                    f"{rank}. {source.file_path} "
-                    f"[{source.first_character_index}:{source.last_character_index}]"
+                    f"{rank}. {src.file_path} "
+                    f"[{src.first_character_index}:{src.last_character_index}]"
                 )
         else:
             path = Path(save_directory) / "search_result.json"
@@ -227,7 +231,9 @@ class CLI:
         except RetrieverError as e:
             raise CLIError(f"Search Dataset Error: retrieval failed: {e}")
         except StorageError as e:
-            raise CLIError(f"Search Dataset Error: failed to load dataset: {e}")
+            raise CLIError(
+                f"Search Dataset Error: failed to load dataset: {e}"
+            )
 
         results = StudentSearchResults(
             search_results=[
@@ -236,7 +242,9 @@ class CLI:
                     question=q.question,
                     retrieved_sources=retriever.search(q.question, k),
                 )
-                for q in tqdm(dataset.rag_questions, desc="Searching", unit="q")
+                for q in tqdm(
+                    dataset.rag_questions, desc="Searching", unit="q"
+                )
             ],
             k=k,
         )
@@ -317,7 +325,8 @@ class CLI:
         ),
         context_k: int = 5,
     ) -> None:
-        """Generate and save answers for all questions in a search results file.
+        """Generate and save answers for all questions in
+            a search results file.
 
         Uses the top `context_k` retrieved sources per question as context. If
         generation fails or is interrupted partway through, any answers already
@@ -342,7 +351,9 @@ class CLI:
             or isinstance(context_k, bool)
             or context_k <= 0
         ):
-            raise CLIError("Answer Dataset Error: context_k must be a positive integer")
+            raise CLIError(
+                "Answer Dataset Error: context_k must be a positive integer"
+            )
 
         try:
             data = load_search_results(Path(student_search_results_path))
@@ -390,13 +401,18 @@ class CLI:
         if interrupted:
             filename = f"{Path(filename).stem}.partial.json"
 
-        result = StudentSearchResultsAndAnswer(search_results=answers, k=data.k)
+        result = StudentSearchResultsAndAnswer(
+            search_results=answers, k=data.k
+        )
         path = Path(save_directory) / filename
         save_answers(result, path)
         print(f"Saved student_search_results_and_answer to {path}")
 
-    def evaluate(self, student_search_results_path: str, dataset_path: str) -> None:
-        """Calculate and print average Recall@k scores against ground-truth sources.
+    def evaluate(
+        self, student_search_results_path: str, dataset_path: str
+    ) -> None:
+        """Calculate and print average Recall@k scores against
+            ground-truth sources.
 
         Compares retrieved sources in `student_search_results_path` against
         answered questions in `dataset_path` at cutoffs `k` in `[1, 3, 5, 10]`.
@@ -413,7 +429,8 @@ class CLI:
                 between the two files.
         """
         try:
-            search_result = load_search_results(Path(student_search_results_path))
+            search_path = Path(student_search_results_path)
+            search_result = load_search_results(search_path)
             dataset = load_dataset(Path(dataset_path))
         except StorageError as e:
             raise CLIError(f"Evaluate Error: {e}")
@@ -424,7 +441,9 @@ class CLI:
                 truth_by_id[q.question_id] = q.sources
 
         if not truth_by_id:
-            raise CLIError("Evaluate Error: dataset has no answered questions")
+            raise CLIError(
+                "Evaluate Error: dataset has no answered questions"
+            )
 
         ks = [1, 3, 5, 10]
         totals: dict[int, float] = {k: 0.0 for k in ks}
@@ -436,10 +455,14 @@ class CLI:
                 continue
             counted += 1
             for k in ks:
-                totals[k] += question_recall(item.retrieved_sources[:k], truth)
+                totals[k] += question_recall(
+                    item.retrieved_sources[:k], truth
+                )
 
         if counted == 0:
-            raise CLIError("Evaluate Error: no matching question_id between the files")
+            raise CLIError(
+                "Evaluate Error: no matching question_id between the files"
+            )
 
         for k in ks:
             print(f"Recall@{k}: {totals[k] / counted:.3f}")

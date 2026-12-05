@@ -63,7 +63,9 @@ def load_chunks(path: Path) -> list[Chunk]:
         raise StorageError(f"{path} has invalid chunks: {e}")
 
 
-def save_search_results(search_result: StudentSearchResults, path: Path) -> None:
+def save_search_results(
+    search_result: StudentSearchResults, path: Path
+) -> None:
     """Write a `StudentSearchResults` object to a formatted JSON file.
 
     Creates parent directories automatically if they do not exist.

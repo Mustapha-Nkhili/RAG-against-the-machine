@@ -13,3 +13,6 @@ dependencies = [
     "tqdm>=4.70.1",
     "transformers>=5.24.1",
 ]
+
+[tool.ruff]
+line-length = 78

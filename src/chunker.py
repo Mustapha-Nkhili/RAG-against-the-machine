@@ -9,7 +9,8 @@ SUPPORTED_EXTENSIONS = {".py", ".md", ".txt"}
 
 
 class Chunker:
-    """Splits supported files into structured text chunks based on file type."""
+    """Splits supported files into structured text chunks based
+    on file type."""
 
     def _get_file_raw_content(self, file_path: str) -> str:
         """Read and return the raw text content of a file using UTF-8 encoding.
@@ -21,7 +22,8 @@ class Chunker:
             The text content of the file.
 
         Raises:
-            ChunkerError: If an `OSError` occurs while opening or reading the file.
+            ChunkerError: If an `OSError` occurs while opening
+                or reading the file.
         """
         try:
             with open(
@@ -34,7 +36,8 @@ class Chunker:
         return text
 
     def _find_markdown_cut_points(self, text: str) -> list[int]:
-        """Find character offsets of Markdown headings outside fenced code blocks.
+        """Find character offsets of Markdown headings outside
+            fenced code blocks.
 
         Args:
             text: Raw Markdown text.
@@ -58,18 +61,23 @@ class Chunker:
 
         return positions
 
-    def _get_ranges(self, text: str, cut_points: list[int]) -> list[tuple[int, int]]:
-        """Convert cut-point indices into contiguous `(start, end)` slice ranges.
+    def _get_ranges(
+        self, text: str, cut_points: list[int]
+    ) -> list[tuple[int, int]]:
+        """Convert cut-point indices into contiguous `(start, end)`
+            slice ranges.
 
         Args:
             text: The full source text being partitioned.
             cut_points: Candidate character indices where splits should occur.
 
         Returns:
-            A sorted list of non-overlapping `(start, end)` index pairs spanning
-            from 0 to `len(text)`.
+            A sorted list of non-overlapping `(start, end)` index pairs
+            spanning from 0 to `len(text)`.
         """
-        valid_points = {point for point in cut_points if 0 < point < len(text)}
+        valid_points = {
+            point for point in cut_points if 0 < point < len(text)
+        }
         boundaries = sorted(valid_points | {0, len(text)})
 
         return list(pairwise(boundaries))
@@ -139,7 +147,8 @@ class Chunker:
         return chunks
 
     def _parse_heading(self, line: str) -> tuple[int, str] | None:
-        """Parse a Markdown heading line into its level (1 == #, 2 == ##, ...) and title.
+        """Parse a Markdown heading line into its level (1 == #, 2 == ##, ...)
+            and title.
 
         Args:
             line: A single line of Markdown text.
@@ -155,8 +164,11 @@ class Chunker:
         title = stripped[level:].strip()
         return (level, title) if title else None
 
-    def _find_markdown_headings(self, text: str) -> list[tuple[int, int, str]]:
-        """Extract all Markdown headings outside fenced code blocks with offsets.
+    def _find_markdown_headings(
+        self, text: str
+    ) -> list[tuple[int, int, str]]:
+        """Extract all Markdown headings outside fenced code blocks
+            with offsets.
 
         Args:
             text: Raw Markdown text.
@@ -179,7 +191,9 @@ class Chunker:
 
         return headings
 
-    def _breadcrumb(self, headings: list[tuple[int, int, str]], start: int) -> str:
+    def _breadcrumb(
+        self, headings: list[tuple[int, int, str]], start: int
+    ) -> str:
         """Build a hierarchical heading breadcrumb path at a character offset.
 
         Args:
@@ -203,7 +217,8 @@ class Chunker:
     def _chunk_markdown(
         self, text: str, max_chunk_size: int, file_path: str
     ) -> list[Chunk]:
-        """Split Markdown text along heading boundaries and attach heading context.
+        """Split Markdown text along heading boundaries
+            and attach heading context.
 
         Args:
             text: Raw Markdown content.
@@ -219,19 +234,23 @@ class Chunker:
 
         splited_ranges = []
         for start, end in ranges:
-            splited_range = self._split_range(text, start, end, max_chunk_size)
+            splited_range = self._split_range(
+                text, start, end, max_chunk_size
+            )
             splited_ranges += splited_range
 
         chunks = self._ranges_to_chunks(text, splited_ranges, file_path)
 
         headings = self._find_markdown_headings(text)
         for chunk in chunks:
-            chunk.context = self._breadcrumb(headings, chunk.first_character_index)
+            context = self._breadcrumb(headings, chunk.first_character_index)
+            chunk.context = context
 
         return chunks
 
     def _find_python_cut_points(self, text: str, max_size: int) -> list[int]:
-        """Identify character offsets of top-level functions and classes via AST.
+        """Identify character offsets of top-level functions
+            and classes via AST.
 
         Args:
             text: Python source code.
@@ -267,7 +286,8 @@ class Chunker:
         Args:
             nodes: Top-level AST statement nodes to inspect.
             line_starts: Cumulative character offset at the start of each line.
-            max_size: Maximum character size before descending into class bodies.
+            max_size: Maximum character size before descending into
+                class bodies.
 
         Returns:
             A list of character offsets marking definition boundaries.
@@ -298,7 +318,8 @@ class Chunker:
     def _chunk_python(
         self, text: str, max_chunk_size: int, file_path: str
     ) -> list[Chunk]:
-        """Split Python source code along AST definition and newline boundaries.
+        """Split Python source code along AST definition
+            and newline boundaries.
 
         Args:
             text: Python source code.
@@ -313,7 +334,9 @@ class Chunker:
 
         splited_ranges = []
         for start, end in ranges:
-            splited_range = self._split_range(text, start, end, max_chunk_size)
+            splited_range = self._split_range(
+                text, start, end, max_chunk_size
+            )
             splited_ranges += splited_range
 
         return self._ranges_to_chunks(text, splited_ranges, file_path)

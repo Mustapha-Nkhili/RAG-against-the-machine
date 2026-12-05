@@ -29,7 +29,9 @@ class Retriever:
         try:
             self.bm25 = bm25s.BM25.load(str(index_dir / "bm25"))
         except FileNotFoundError:
-            raise RetrieverError(f"no index found in {index_dir} run 'index' first")
+            raise RetrieverError(
+                f"no index found in {index_dir} run 'index' first"
+            )
         except OSError as e:
             raise RetrieverError(f"index in {index_dir} is corrupted: {e}")
         except Exception as e:
@@ -38,7 +40,8 @@ class Retriever:
 
         if self.bm25.scores["num_docs"] != len(self.chunks):
             raise RetrieverError(
-                f"chunks.json in {index_dir} is out of sync, run 'index' command again"
+                f"chunks.json in {index_dir} is out of sync, "
+                "run 'index' command again"
             )
 
     def search(self, query: str, k: int = 10) -> list[MinimalSource]:

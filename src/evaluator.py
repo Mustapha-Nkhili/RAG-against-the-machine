@@ -4,7 +4,8 @@ IOU = 0.05
 
 
 def iou(a: MinimalSource, b: MinimalSource) -> float:
-    """Calculate character-span Intersection over Union (IoU) between two sources.
+    """Calculate character-span Intersection over Union (IoU)
+        between two sources.
 
     Returns 0.0 immediately if the two sources belong to different files or
     their inclusive character ranges do not overlap.
@@ -30,7 +31,8 @@ def iou(a: MinimalSource, b: MinimalSource) -> float:
 def question_recall(
     retrieved: list[MinimalSource], truth: list[MinimalSource]
 ) -> float:
-    """Compute the fraction of ground-truth sources matched by retrieved sources.
+    """Compute the fraction of ground-truth sources
+        matched by retrieved sources.
 
     A ground-truth source counts as matched if at least one retrieved source
     achieves an IoU score greater than or equal to `IOU` (`0.05`).
