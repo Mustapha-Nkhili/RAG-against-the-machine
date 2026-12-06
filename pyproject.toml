@@ -18,7 +18,7 @@ dependencies = [
 line-length = 78
 
 [tool.mypy]
-files = ["src"]
+exclude = ['^data/']
 
 [[tool.mypy.overrides]]
 module = ["Stemmer", "bm25s", "fire"]
