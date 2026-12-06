@@ -16,3 +16,8 @@ dependencies = [
 
 [tool.ruff]
 line-length = 78
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+]
