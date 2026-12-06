@@ -343,8 +343,10 @@ class CLI:
 
         Raises:
             CLIError: If `context_k` is not a positive integer, loading the
-                search results fails, or answer generation fails before any
-                answers are produced.
+                search results fails, interrupted by user,
+                answer generation fails before any answers
+                are produced, or saving answers of completed
+                run fails.
         """
         if (
             not isinstance(context_k, int)
@@ -365,10 +367,9 @@ class CLI:
         generator = AnswerGenerator()
         answers: list[MinimalAnswer] = []
         total = len(data.search_results)
-        interrupted = False
         print(f"Loaded {total} questions")
 
-        failure: GeneratorError | None = None
+        completed = False
         try:
             for item in tqdm(data.search_results, desc="Answering", unit="q"):
                 text = generator.generate(
@@ -382,31 +383,35 @@ class CLI:
                         answer=text,
                     )
                 )
+            completed = True
         except GeneratorError as e:
-            interrupted = True
-            failure = e
-            tqdm.write(f"Answer Dataset Error: {e}")
-            tqdm.write("trying to save the generated answers")
+            raise CLIError(f"Answer Dataset Error: {e}")
         except KeyboardInterrupt:
-            interrupted = True
-            tqdm.write("Keyboard Interrupt detected")
+            raise CLIError(
+                "Answer Dataset Error: Keyboard Interrupt detected"
+            )
+        finally:
+            if answers:
+                filename = Path(student_search_results_path).name
+                if not completed:
+                    tqdm.write("trying to save the generated answers")
+                    filename = f"{Path(filename).stem}.partial.json"
 
-        if not answers:
-            if failure is not None:
-                raise CLIError(f"Answer Dataset Error: {failure}")
-            print("No answer generated, nothing saved")
-            return
-
-        filename = Path(student_search_results_path).name
-        if interrupted:
-            filename = f"{Path(filename).stem}.partial.json"
-
-        result = StudentSearchResultsAndAnswer(
-            search_results=answers, k=data.k
-        )
-        path = Path(save_directory) / filename
-        save_answers(result, path)
-        print(f"Saved student_search_results_and_answer to {path}")
+                result = StudentSearchResultsAndAnswer(
+                    search_results=answers, k=data.k
+                )
+                path = Path(save_directory) / filename
+                try:
+                    save_answers(result, path)
+                except StorageError as e:
+                    if completed:
+                        raise CLIError(
+                            f"Answer Dataset Error: could not save answers {e}"
+                        )
+                    tqdm.write(f"Could not save partial answers: {e}")
+                print(f"Saved student_search_results_and_answer to {path}")
+            else:
+                print("No answer generated, nothing saved")
 
     def evaluate(
         self, student_search_results_path: str, dataset_path: str
