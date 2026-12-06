@@ -19,5 +19,6 @@ line-length = 78
 
 [dependency-groups]
 dev = [
+    "flake8>=7.5.0",
     "mypy>=2.4.1",
 ]
