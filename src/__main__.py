@@ -16,6 +16,9 @@ def main() -> None:
     except KeyboardInterrupt:
         print("Keyboard Interrupt detected", file=sys.stderr)
         sys.exit(1)
+    except MemoryError:
+        print("Error: Memory allocation failed")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
