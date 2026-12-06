@@ -17,8 +17,16 @@ dependencies = [
 [tool.ruff]
 line-length = 78
 
-[dependency-groups]
+[tool.mypy]
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["Stemmer", "bm25s", "fire"]
+ignore_missing_imports = true
+
+[dependency-groups] 
 dev = [
     "flake8>=7.5.0",
     "mypy>=2.4.1",
+    "types-tqdm>=4.70.0.20261204",
 ]

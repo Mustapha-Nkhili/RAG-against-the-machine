@@ -1,3 +1,5 @@
+from typing import Any
+
 from .errors import GeneratorError
 from .models import MinimalSource
 
@@ -52,8 +54,8 @@ class AnswerGenerator:
                 first use.
         """
         self.model_name = model_name
-        self._tokenizer = None
-        self._model = None
+        self._tokenizer: Any = None
+        self._model: Any = None
 
     def _load(self) -> None:
         """Lazily load the tokenizer and causal language model into memory."""
@@ -166,7 +168,8 @@ class AnswerGenerator:
             text = self._tokenizer.decode(
                 new_tokens, skip_special_tokens=True
             )
-            return text.strip()
+            answer: str = text.strip()
+            return answer
         except GeneratorError:
             raise
         except Exception as e:

@@ -28,4 +28,5 @@ def tokenize(text: str) -> list[str]:
         parts = [p.lower() for p in PARTS.findall(word)]
         if len(parts) > 1 or (parts and parts[0] != whole):
             tokens.extend(p for p in parts if len(p) >= 3)
-    return stemmer.stemWords(tokens)
+    result: list[str] = stemmer.stemWords(tokens)
+    return result
