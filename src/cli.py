@@ -403,13 +403,15 @@ class CLI:
                 path = Path(save_directory) / filename
                 try:
                     save_answers(result, path)
+                    print(
+                        f"Saved student_search_results_and_answer to {path}"
+                    )
                 except StorageError as e:
                     if completed:
                         raise CLIError(
                             f"Answer Dataset Error: could not save answers {e}"
                         )
                     tqdm.write(f"Could not save partial answers: {e}")
-                print(f"Saved student_search_results_and_answer to {path}")
             else:
                 print("No answer generated, nothing saved")
 
