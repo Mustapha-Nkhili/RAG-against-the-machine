@@ -83,7 +83,7 @@ class CLI:
         ):
             raise IndexerError(
                 "Indexer Error: max_chunk_size must be an integer "
-                "from 1 to 2000"
+                "from 200 to 2000"
             )
 
         raw_dir_path = Path(raw_dir)
