@@ -28,7 +28,7 @@ def save_chunks(chunks: list[Chunk], path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
 
         with path.open("w", encoding="utf-8") as file:
-            json.dump([c.model_dump() for c in chunks], file)
+            json.dump([c.model_dump() for c in chunks], file, indent=4)
 
     except OSError as e:
         raise StorageError(f"cannot write {path}: {e}")
@@ -81,7 +81,7 @@ def save_search_results(
         path.parent.mkdir(parents=True, exist_ok=True)
 
         with path.open("w", encoding="utf-8") as file:
-            json.dump(search_result.model_dump(), file, indent=2)
+            json.dump(search_result.model_dump(), file, indent=4)
 
     except OSError as e:
         raise StorageError(f"cannot write {path}: {e}")
@@ -130,7 +130,7 @@ def save_answers(result: StudentSearchResultsAndAnswer, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
 
         with path.open("w", encoding="utf-8") as file:
-            json.dump(result.model_dump(), file, indent=2)
+            json.dump(result.model_dump(), file, indent=4)
 
     except OSError as e:
         raise StorageError(f"cannot write {path}: {e}")
