@@ -79,7 +79,7 @@ class CLI:
         if (
             not isinstance(max_chunk_size, int)
             or isinstance(max_chunk_size, bool)
-            or not 1 <= max_chunk_size <= 2000
+            or not 200 <= max_chunk_size <= 2000
         ):
             raise IndexerError(
                 "Indexer Error: max_chunk_size must be an integer "
