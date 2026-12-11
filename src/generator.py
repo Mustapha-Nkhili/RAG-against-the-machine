@@ -32,7 +32,11 @@ def read_source_text(source: MinimalSource) -> str:
     """
     try:
         with open(
-            source.file_path, "r", encoding="utf-8", errors="replace"
+            source.file_path,
+            "r",
+            encoding="utf-8",
+            errors="replace",
+            newline="",
         ) as f:
             text = f.read()
     except OSError:
